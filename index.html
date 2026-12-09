@@ -828,9 +828,28 @@ const SPECIAL_DAYS={
   "2026-11-26":{name:"THANKSGIVING",emoji:"🦃",teams:["CHI","DET","PHI","DAL","KC","BUF"],
     games:"Bears at Lions, Eagles at Cowboys and Chiefs at Bills",teamWords:"Bears, Lions, Eagles, Cowboys, Chiefs and Bills"}
 };
+// Weekly themed Dailies, from Saturday Dec 12, 2026 (earlier Dailies stay exactly as they were):
+// Saturdays deal all seven plays at one position, rotating WR, RB, QB, TE week by week;
+// Sundays are Rookie Sunday, 2026 rookies only. A date in SPECIAL_DAYS (a holiday) wins over these.
+const THEMES_FROM="2026-12-12";   // a Saturday
+const SAT_ORDER=["WR","RB","QB","TE"];
+const POS_WORDS={QB:"quarterbacks",RB:"running backs",WR:"wide receivers",TE:"tight ends"};
+function weeklyTheme(d){
+  if(d<THEMES_FROM) return null;
+  const days=Math.round((Date.parse(d+"T00:00:00Z")-Date.parse(THEMES_FROM+"T00:00:00Z"))/864e5), wd=((days%7)+7)%7;
+  if(wd===0){
+    const pos=SAT_ORDER[Math.floor(days/7)%SAT_ORDER.length];
+    return {name:pos+" SATURDAY",title:pos+" Saturday",emoji:"🎯",slot:pos,weekly:true,
+      hint:`All seven plays are ${POS_WORDS[pos]}`,blurb:`is all ${POS_WORDS[pos]}: seven ${pos} plays`};
+  }
+  if(wd===1) return {name:"ROOKIE SUNDAY",title:"Rookie Sunday",emoji:"🐣",rookies:true,weekly:true,
+    hint:"2026 rookies only",blurb:"only uses 2026 rookies"};
+  return null;
+}
 let special=null;   // the special Daily in force right now (only while a Daily or its replay is on screen)
-const specialFor=d=>SPECIAL_DAYS[d]||null;
-const keep=a=>special?a.filter(p=>special.teams.includes(p[1])):rk()?a.filter(p=>ROOKIES.has(p[0])):tm()?a.filter(p=>teamSet().includes(p[1])):a;
+const specialFor=d=>SPECIAL_DAYS[d]||weeklyTheme(d);
+const specialTitle=sp=>sp.title||sp.name[0]+sp.name.slice(1).toLowerCase();
+const keep=a=>special?(special.teams?a.filter(p=>special.teams.includes(p[1])):special.rookies?a.filter(p=>ROOKIES.has(p[0])):a):rk()?a.filter(p=>ROOKIES.has(p[0])):tm()?a.filter(p=>teamSet().includes(p[1])):a;
 const filterTag=()=>rk()?" · ROOKIES":tm()?" · "+teamLabel().toUpperCase():"";
 const filterWords=()=>rk()?"rookies only":tm()?teamLabel()+" only":"";
 // what the number means, in prompts and results
@@ -1075,7 +1094,7 @@ function nextPlay(){
     <div class="prompt">Name a ${pill} averaging closest to
       <b>${target.toFixed(1)}</b> ${unitLong()} per game this season.</div>
     ${slotHint(slot)?`<div class="hint">${slotHint(slot)}</div>`:""}
-    ${special?`<div class="hint">${special.emoji} ${special.teamWords} only</div>`:""}
+    ${special?`<div class="hint">${special.emoji} ${special.hint||special.teamWords+" only"}</div>`:""}
     <div class="entry">
       <div class="acwrap">
         <input type="text" id="ans" placeholder="start typing a player…" autocomplete="off" spellcheck="false">
@@ -1160,13 +1179,18 @@ function seeded(str){
 // Daily targets are random numbers drawn from fixed ranges, not copied from any player, and they
 // don't depend on the player data, so every device deals the same drive even after the numbers update.
 const DAILY_RANGE={QB:[12,24],RB:[8,22],WR:[8,22],TE:[6,17],FLEX:[8,22],SUPERFLEX:[8,24]};
+// Rookie Sunday: rookies score less, so lower ranges (set from the 2026 rookies through Week 13), and no QB-only play
+const ROOKIE_RANGE={RB:[3,16],WR:[3,15],TE:[2,7],FLEX:[3,15],SUPERFLEX:[3,16]};
 function dailyPlan(date){
   const r=seeded("hash-marks|v3|"+date);
   const names=Object.keys(SLOTS);
-  const sl=["QB","RB","WR","TE","FLEX","SUPERFLEX",names[Math.floor(r()*names.length)]];
+  const th=SPECIAL_DAYS[date]?null:weeklyTheme(date);   // a holiday wins over the weekly theme
+  const RANGE=th&&th.rookies?ROOKIE_RANGE:DAILY_RANGE;
+  const sl=th ? (th.slot?Array(7).fill(th.slot):["RB","WR","TE","FLEX","SUPERFLEX","WR","FLEX"])
+    : ["QB","RB","WR","TE","FLEX","SUPERFLEX",names[Math.floor(r()*names.length)]];
   for(let i=sl.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[sl[i],sl[j]]=[sl[j],sl[i]];}
   return sl.map(s=>{
-    const [lo,hi]=DAILY_RANGE[s];
+    const [lo,hi]=RANGE[s];
     const target=Math.round((lo+Math.pow(r(),2)*(hi-lo))*10)/10;
     // the bonus-yard roll is fixed per play too, so equal answers always earn equal yards
     return {slot:s,target,yac:r()<0.25?1+Math.floor(r()*2):0,ex:Math.floor(r()*EXTRAS.length)};
@@ -1259,7 +1283,7 @@ function dailyEmoji(){
 }
 function shareText(){
   const n=dstate.plays.length, td=yards>=GOAL;
-  return `🏈 Pylon Daily #${daily.no}${special?` ${special.emoji} ${special.name[0]+special.name.slice(1).toLowerCase()}`:""}\n`+
+  return `🏈 Pylon Daily #${daily.no}${special?` ${special.emoji} ${specialTitle(special)}`:""}\n`+
     (td?`TOUCHDOWN in ${tdPlay} play${tdPlay>1?"s":""}`+(bonus?` · +${bonus} bonus yards`:""):`${yards} yards in ${n} plays`)+
     `\n${dailyEmoji()}`+(streaks().cur>=2?`\n🔥 ${streaks().cur}-day streak`:"")+(SHARE_URL?`\n${SHARE_URL}`:"");
 }
@@ -1267,7 +1291,7 @@ function shareText(){
 function challengeText(){
   const td=yards>=GOAL;
   return `🏈 I ${td?`scored a TOUCHDOWN in ${tdPlay} play${tdPlay>1?"s":""}`+(bonus?` (+${bonus} bonus yards)`:""):`drove ${yards} yards`}`+
-    ` on the Pylon Daily #${daily.no}${special?` ${special.name[0]+special.name.slice(1).toLowerCase()} special ${special.emoji}`:""}. Can you beat me?\nhttps://pylondaily.com`;
+    ` on the Pylon Daily #${daily.no}${special?` ${specialTitle(special)} special ${special.emoji}`:""}. Can you beat me?\nhttps://pylondaily.com`;
 }
 async function shareDaily(t){
   const text=typeof t==="string"?t:shareText(), msg=$("shareMsg");
@@ -1409,7 +1433,8 @@ const TUT=[
        <div><span class="key"><i class="sw" style="background:#1f6b33"></i></span><span><b>Field color:</b> green, blue or red turf.</span></div>
        <div><span class="key">☾</span><span><b>Theme:</b> Christmas (for the holidays), dark or light. The same menu turns <b>sound</b> on or off, switches on <b>bold text</b> for easier reading, and controls string lights in Christmas.</span></div>
      </div>`},
-  {t:"ONE DAILY DRIVE",b:`<p>Every day at 5 a.m. Eastern there's one <b>Daily Drive</b>: the same seven plays for everyone, Full PPR scoring, 25 seconds a play, one try.</p>
+  {t:"ONE DAILY DRIVE",b:`<p>Every day at 5 a.m. Eastern there's one <b>Daily Drive</b>: the same seven plays for everyone, Full PPR scoring, 25 seconds a play, one try.
+      Saturdays are one position only and Sundays are 🐣 Rookie Sunday.</p>
      <p>When you finish, the result screen has:</p>
      <div class="tkeys">
        <div><span class="key">📤</span><span><b>Share result:</b> a spoiler-free emoji grid of your drive, with your streak.</span></div>
@@ -1758,10 +1783,11 @@ function moveTip(){
 function specialBanner(){
   const t=todayET();
   for(let i=0;i<=5;i++){
-    const d=addDays(t,i), sp=specialFor(d); if(!sp) continue;
+    // holidays show up to five days ahead, the weekly themes on the day and the day before
+    const d=addDays(t,i), sp=specialFor(d); if(!sp||(sp.weekly&&i>1)) continue;
     const day=new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"long",timeZone:"UTC"});
     return `<div class="special"><b>${sp.emoji} ${i===0?`TODAY: ${sp.name} DAILY`:`COMING ${i===1?"TOMORROW":day.toUpperCase()}: ${sp.name} DAILY`}</b>
-      <span>${i===0?"Today's":`${day}'s`} Daily only uses players from ${sp.games}.</span></div>`;
+      <span>${i===0?"Today's":`${day}'s`} Daily ${sp.blurb||`only uses players from ${sp.games}`}.</span></div>`;
   }
   return "";
 }
@@ -2020,7 +2046,11 @@ function submit(){
   const raw=$("ans").value.trim();
   if(!raw) return nudge("Type a player name first.");
   const hit=find(raw);
-  if(!hit&&special){
+  if(!hit&&special&&special.rookies){
+    const v=find(raw,ALL);
+    if(v&&!v.many) return nudge(`${v.p[0]} isn't a rookie. Today's Daily is Rookie Sunday: 2026 rookies only.`);
+  }
+  if(!hit&&special&&special.teams){
     const v=find(raw,ALL);
     if(v&&!v.many) return nudge(`${v.p[0]} plays for ${v.p[1]}. Today's Daily is ${special.teamWords} only.`);
   }
@@ -2184,7 +2214,7 @@ function finish(scored,replay){
     const date=daily.date;
     $("panel").innerHTML=`
     <div class="res">
-      <div class="dailytag">DAILY DRIVE #${daily.no} · ${isToday?"REPLAY":date+" · REPLAY"}</div>
+      <div class="dailytag">${special?special.emoji+" "+special.name+" · ":""}DAILY DRIVE #${daily.no} · ${isToday?"REPLAY":date+" · REPLAY"}</div>
       ${head}
       <div class="emoji" aria-label="Play by play accuracy">${dailyEmoji()}</div>
       <div class="savehint">This replay doesn't count: it isn't saved to your profile, your streak or your shared result.
@@ -2203,7 +2233,7 @@ function finish(scored,replay){
   if(daily){
     $("panel").innerHTML=`
     <div class="res">
-      <div class="dailytag">DAILY DRIVE #${daily.no} · ${daily.date}</div>
+      <div class="dailytag">${special?special.emoji+" "+special.name+" · ":""}DAILY DRIVE #${daily.no} · ${daily.date}</div>
       ${head}
       <div class="emoji" aria-label="Play by play accuracy">${dailyEmoji()}</div>
       <div class="legend">🟪 closest possible · 🟩 20+ yds · 🟨 10+ · 🟧 1+ · 🟥 lost yards · 💥 pick six · ⬛ no answer</div>
