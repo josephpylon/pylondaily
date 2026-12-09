@@ -38,6 +38,12 @@
   var t=null; try{ t=localStorage.getItem("hm-theme-pick"); }catch(e){}
   if(!t) t=Date.now()<Date.parse("2027-01-01T05:00:00-05:00")?"christmas":"dark";
   if(t==="light"||t==="christmas") document.documentElement.dataset.theme=t;
+  // the phone's browser bar (and the iPhone app's status bar) follows light mode; dark and Christmas keep navy
+  function barColor(t){
+    var m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=t==="light"?"#eef2f6":"#060f1c";
+    var a=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if(a) a.content=t==="light"?"default":"black";
+  }
+  barColor(t);
   try{ if(localStorage.getItem("hm-lights")==="off") document.documentElement.dataset.lights="off"; }catch(e){}
   try{ if(localStorage.getItem("hm-bold")==="on") document.documentElement.dataset.bold="on"; }catch(e){}
   try{ var f=localStorage.getItem("hm-field"); if(f==="blue"||f==="red") document.documentElement.dataset.field=f; }catch(e){}
@@ -53,15 +59,25 @@
     --pooltext:#9aacc0; --poolused:#4a5a6e;
     --gold:#f5c542; --on-gold:#1a1405; --cool:#5fb3e0; --on-cool:#06202b;
     --hot:#e8523f; --silver:#b0b7bc; --on-silver:#0a1f3d;
+    --gold-ink:var(--gold);   /* gold used for words; light mode needs a darker one than its gold buttons */
   }
   :root[data-theme="light"]{
+    color-scheme:light;
+    /* every text colour here reads at 4.5:1 or better on white and on the page background */
     --bg:#eef2f6; --surface:#ffffff; --surface2:#f6f8fb; --input:#ffffff;
-    --line:#c9d3de; --line2:#9fb0c2; --track:#dbe3ec; --hover:#e3ecf6;
-    --paper:#22303f; --chalk:#0c1a2c; --dim:#5d6e80; --faint:#8494a6;
-    --pooltext:#3c4d5f; --poolused:#a9b5c2;
-    --gold:#b97a00; --on-gold:#ffffff; --cool:#1c7fb5; --on-cool:#ffffff;
-    --hot:#cf3a26; --silver:#56677a; --on-silver:#ffffff;
+    --line:#c5d0dc; --line2:#93a5b8; --track:#dbe3ec; --hover:#e3ecf6;
+    --paper:#1b2735; --chalk:#0a1726; --dim:#4a5a6c; --faint:#5f6f82;
+    --pooltext:#2c3a49; --poolused:#9aa7b5;
+    --gold:#e0a100; --on-gold:#0a1f3d; --gold-ink:#8a5800; --cool:#16699a; --on-cool:#ffffff;
+    --hot:#b8301d; --silver:#4d5d70; --on-silver:#ffffff;
   }
+  /* light mode: the few colours that aren't variables */
+  :root[data-theme="light"] .special{border-color:#c77a1f}
+  :root[data-theme="light"] .special b{color:#a85a12}
+  :root[data-theme="light"] .sgstatus.good{color:#1d7a3a}
+  :root[data-theme="light"] .card button:disabled,:root[data-theme="light"] .res button:disabled,
+  :root[data-theme="light"] .sgwrap button:disabled{opacity:.72}
+  :root[data-theme="light"] .modal{background:rgba(10,25,45,.45)}
   /* Christmas: pine green page, cream text, red and gold accents */
   :root[data-theme="christmas"]{
     --bg:#0a2618; --surface:#10341f; --surface2:#0c2b1a; --input:#081f14;
@@ -108,7 +124,7 @@
   /* Bold text (theme menu): every word bold, and the grey secondary text brighter, for easier reading */
   :root[data-bold] *{font-weight:700!important}
   :root[data-bold]{--dim:#b3c0ce;--faint:#8d9cb0;--pooltext:#c4d2e0}
-  :root[data-bold][data-theme="light"]{--dim:#3c4b5b;--faint:#5d6e80;--pooltext:#22303f}
+  :root[data-bold][data-theme="light"]{--dim:#33424f;--faint:#4a5a6c;--pooltext:#1b2735}
   :root[data-bold][data-theme="christmas"]{--dim:#cfe0d2;--faint:#a5bfab;--pooltext:#e0ece2}
   :root[data-bold] button.ghost{border-color:var(--line2)}
   .topbar{position:absolute;top:14px;right:14px;display:flex;gap:8px;z-index:20}
@@ -118,7 +134,7 @@
   .streakbtn{display:flex;align-items:center;gap:4px;font-size:13px;border:2px solid var(--line);padding:7px 11px;cursor:default;user-select:none}
   @media (pointer:coarse){.streakbtn{min-height:40px}}
   @media (max-width:400px){.streakbtn{padding:7px 8px}}
-  .streakbtn b{font-size:13px;color:var(--gold);font-variant-numeric:tabular-nums}
+  .streakbtn b{font-size:13px;color:var(--gold-ink);font-variant-numeric:tabular-nums}
   .streakbtn.zero{filter:grayscale(1);opacity:.6}
   .streakbtn.zero b{color:var(--dim)}
   .fieldpick{position:relative}
@@ -164,10 +180,10 @@
   .modal.open .card{animation:cardpop .22s ease-out}
   @keyframes cardpop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion: reduce){.modal.open .card{animation:none}}
-  .tstep{font-size:9px;letter-spacing:.2em;color:var(--gold);margin-bottom:8px}
+  .tstep{font-size:9px;letter-spacing:.2em;color:var(--gold-ink);margin-bottom:8px}
   .tbody p{font-size:13px;color:var(--paper);line-height:1.7;margin-bottom:12px}
   .tbody p b{color:var(--chalk)}
-  .tbody a{color:var(--gold)}
+  .tbody a{color:var(--gold-ink)}
   .tbody .tsmall{font-size:11px;color:var(--dim)}
   .tfield{position:relative;height:46px;margin:6px 0 4px;border:2px solid var(--fborder);
     background:repeating-linear-gradient(90deg,var(--turf1) 0 10%,var(--turf2) 10% 20%);overflow:hidden}
@@ -178,7 +194,7 @@
   @keyframes tdrive{0%{left:4%}18%{left:20%}36%{left:36%}54%{left:55%}72%{left:74%}86%,100%{left:92%}}
   .tcard{background:var(--surface2);border:1px solid var(--line);padding:12px;font-size:14px;line-height:1.6;color:var(--chalk);margin-bottom:12px}
   .tcard small{display:block;font-size:9px;letter-spacing:.2em;color:var(--dim);margin-bottom:4px}
-  .tcard b{color:var(--gold)}
+  .tcard b{color:var(--gold-ink)}
   .tinput{display:block;border:2px solid var(--gold);padding:7px 9px;font-size:13px}
   .tcaret{display:inline-block;width:1px;height:13px;background:var(--chalk);vertical-align:-2px;animation:blink 1s steps(1) infinite}
   @keyframes blink{50%{opacity:0}}
@@ -186,7 +202,7 @@
   .tdrop small{color:var(--dim);font-size:10px}
   .ttable{font-size:12px;border-top:1px solid var(--line);margin-bottom:6px}
   .ttable div{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid var(--line);color:var(--paper)}
-  .ttable b{color:var(--gold)}
+  .ttable b{color:var(--gold-ink)}
   .tkeys{border-top:1px solid var(--line);margin-bottom:6px}
   .tkeys div{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid var(--line);
     font-size:12px;line-height:1.5;color:var(--paper)}
@@ -211,7 +227,7 @@
   }
   .unlock{margin:18px auto 0;max-width:420px;border:2px solid var(--gold);background:var(--surface2);padding:14px 14px 16px;
     box-shadow:0 0 0 4px rgba(245,197,66,.08);animation:unlockpop .6s .3s ease-out both}
-  .unlock .uk{font-size:13px;font-weight:700;letter-spacing:.18em;color:var(--gold)}
+  .unlock .uk{font-size:13px;font-weight:700;letter-spacing:.18em;color:var(--gold-ink)}
   .unlock .ut{font-size:11px;color:var(--dim);line-height:1.6;margin-top:6px}
   @keyframes unlockpop{0%{transform:scale(.96);opacity:0}60%{transform:scale(1.02);opacity:1}100%{transform:none}}
   @media (prefers-reduced-motion: reduce){.unlock{animation:none}}
@@ -219,7 +235,7 @@
   .nextdaily small{font-size:9px;letter-spacing:.2em;color:var(--dim)}
   .nextdaily b{font-size:19px;color:var(--chalk);letter-spacing:.06em;font-variant-numeric:tabular-nums}
   .rules .cd{font-variant-numeric:tabular-nums}
-  .dailytag{font-size:10px;letter-spacing:.2em;color:var(--gold);margin-bottom:8px}
+  .dailytag{font-size:10px;letter-spacing:.2em;color:var(--gold-ink);margin-bottom:8px}
 
   /* ---------- suggestions ---------- */
   #suggest{margin-top:14px}
@@ -238,7 +254,7 @@
   .sgwrap button:disabled{opacity:.45;cursor:not-allowed;filter:none}
   .sgstatus{font-size:12px;color:var(--dim);margin-top:10px;min-height:16px}
   .sgstatus.good{color:#5fc77a} .sgstatus.bad{color:var(--hot)}
-  .sgoff{font-size:11px;color:var(--gold);margin-top:8px}
+  .sgoff{font-size:11px;color:var(--gold-ink);margin-top:8px}
   .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
   footer a{color:var(--dim)}
   @media(max-width:520px){.sggrid{grid-template-columns:1fr}}
@@ -259,7 +275,7 @@
   .modal.open{display:flex}
   .card{width:100%;max-width:520px;background:var(--surface);border:2px solid var(--line2);padding:20px;position:relative}
   .card h2{font-size:15px;letter-spacing:.2em;color:var(--chalk);margin-bottom:12px;padding-right:40px}
-  .card h3{font-size:10px;letter-spacing:.2em;color:var(--gold);margin:20px 0 8px}
+  .card h3{font-size:10px;letter-spacing:.2em;color:var(--gold-ink);margin:20px 0 8px}
   .card p{font-size:12px;color:var(--dim);line-height:1.7}
   .card p b{color:var(--chalk)}
   .card .x{position:absolute;top:12px;right:12px;padding:4px 9px;font-size:12px}
@@ -272,7 +288,7 @@
   .stat .v{font-size:18px;font-weight:700;color:var(--chalk);margin-top:3px}
   .rank{font-size:12px;color:var(--paper)}
   .rank div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
-  .rank div span:last-child{color:var(--gold);font-weight:700;white-space:nowrap}
+  .rank div span:last-child{color:var(--gold-ink);font-weight:700;white-space:nowrap}
   .toggle{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:12px;color:var(--paper);line-height:1.65}
   .toggle input{margin-top:3px;width:16px;height:16px;flex:none;accent-color:var(--gold)}
   .card textarea{
@@ -287,7 +303,7 @@
   .setbox summary::-webkit-details-marker{display:none}
   .setbox summary:hover{background:var(--hover)}
   .setbox .sk{font-size:11px;font-weight:700;white-space:nowrap}
-  .setbox .ssum{flex:1;min-width:0;text-align:right;font-size:11px;color:var(--gold);font-weight:700;letter-spacing:.06em;
+  .setbox .ssum{flex:1;min-width:0;text-align:right;font-size:11px;color:var(--gold-ink);font-weight:700;letter-spacing:.06em;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .setbox .chev{color:var(--dim);transition:transform .2s}
   .setbox[open] .chev{transform:rotate(180deg)}
@@ -318,7 +334,7 @@
   }
   .cell .k{font-size:9px;letter-spacing:.18em;color:var(--dim)}
   .cell .v{font-size:22px;font-weight:700;color:var(--chalk);margin-top:2px}
-  .cell .v.hot{color:var(--gold)}
+  .cell .v.hot{color:var(--gold-ink)}
 
   /* ---------- field ---------- */
   .field{
@@ -399,7 +415,7 @@
   .rules b{color:var(--chalk)}
   .plabel{font-size:10px;letter-spacing:.2em;color:var(--dim);margin-bottom:10px}
   .prompt{font-size:clamp(16px,3.6vw,20px);line-height:1.5}
-  .prompt b{color:var(--gold);font-size:1.15em}
+  .prompt b{color:var(--gold-ink);font-size:1.15em}
   .pos-pill{
     display:inline-block;background:var(--cool);color:var(--on-cool);
     padding:1px 8px;font-size:12px;font-weight:700;letter-spacing:.08em;
@@ -438,7 +454,7 @@
   .res .num{font-size:13px;color:var(--dim);margin-top:6px;line-height:1.7}
   .res .fixed{font-size:11px;color:var(--cool);margin-top:5px;font-style:italic}
   .res .extra{font-size:11px;color:var(--silver);margin-top:4px;letter-spacing:.06em}
-  .res .tdline{font-size:14px;color:var(--gold);font-weight:700;letter-spacing:.08em;margin-top:8px}
+  .res .tdline{font-size:14px;color:var(--gold-ink);font-weight:700;letter-spacing:.08em;margin-top:8px}
   .field.scored .ez{box-shadow:inset 0 0 0 2px var(--gold),0 0 14px rgba(245,197,66,.55)}
   .field.scored .ez span{color:#ffe9a3;font-weight:700}
   #confetti{position:fixed;inset:0;pointer-events:none;z-index:99;display:none}
@@ -475,17 +491,17 @@
   .res.perfect .who{animation:rise .5s .35s both}
   .res.perfect .yds{animation:rise .5s .5s both}
   @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-  .res .yds{font-size:19px;color:var(--gold);margin-top:12px;font-weight:700}
+  .res .yds{font-size:19px;color:var(--gold-ink);margin-top:12px;font-weight:700}
 
   /* ---------- pool ---------- */
   details{margin-top:14px;border:2px solid var(--line);background:var(--surface2)}
   summary{padding:9px 12px;cursor:pointer;font-size:11px;letter-spacing:.14em;color:var(--dim)}
   .pool{padding:0 12px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:3px}
   .pool div{font-size:11px;color:var(--pooltext);display:flex;justify-content:space-between;gap:6px}
-  .pool div small b{color:var(--gold);font-weight:700;margin-left:6px}
+  .pool div small b{color:var(--gold-ink);font-weight:700;margin-left:6px}
   .pool div small{color:var(--faint);font-size:10px;letter-spacing:.06em}
   .pool div.used{color:var(--poolused);text-decoration:line-through}
-  .pool h4{grid-column:1/-1;font-size:10px;letter-spacing:.18em;color:var(--gold);margin-top:8px}
+  .pool h4{grid-column:1/-1;font-size:10px;letter-spacing:.18em;color:var(--gold-ink);margin-top:8px}
 
   .log{margin-top:14px;font-size:12px;color:var(--dim);line-height:1.9}
   .log span{color:var(--chalk)}
@@ -494,7 +510,7 @@
   /* ---------- closest answers: one quiet line ---------- */
   .reveal{margin:12px auto 0;max-width:420px;font-size:11px;color:var(--faint);line-height:1.7}
   .reveal b{color:var(--dim);font-weight:400}
-  .reveal b.me{color:var(--gold)}
+  .reveal b.me{color:var(--gold-ink)}
 
   /* ---------- stats and streaks ---------- */
   .statgrid.four{grid-template-columns:repeat(4,1fr)}
@@ -506,7 +522,7 @@
   .subline{font-size:12px;color:var(--dim);margin-top:12px;line-height:1.6}
   .ypp{font-size:12px;color:var(--dim);margin-top:4px;letter-spacing:.04em}
   .ypp b{color:var(--paper);font-weight:700}
-  .subline b{color:var(--gold)}
+  .subline b{color:var(--gold-ink)}
   .pct-today:not(:empty)::before{content:" · "}
   .pct-today.solo::before{content:none}
   .links{display:flex;gap:6px 14px;justify-content:center;flex-wrap:wrap;margin-top:14px}
@@ -531,7 +547,7 @@
   .unlcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface2);color:var(--paper);
     border:2px solid var(--line2);padding:14px 12px;font-weight:400;letter-spacing:0}
   .unlcard:hover{border-color:var(--gold);filter:none}
-  .unlcard b{font-size:15px;letter-spacing:.14em;color:var(--gold)}
+  .unlcard b{font-size:15px;letter-spacing:.14em;color:var(--gold-ink)}
   .unlcard span{font-size:11px;line-height:1.55;color:var(--dim)}
   .unlcard small{font-size:10px;letter-spacing:.1em;color:var(--chalk)}
   @media(max-width:430px){.unlpick{grid-template-columns:1fr}}
@@ -549,12 +565,12 @@
   .pnpnames input{background:var(--input);color:var(--chalk);border:2px solid var(--line2);font:inherit;font-size:16px;
     padding:8px 10px;width:170px;max-width:42vw}
   .pnpnames input:focus{outline:none;border-color:var(--gold)}
-  .handoff .big{font-size:clamp(22px,6vw,30px);letter-spacing:.12em;color:var(--gold);font-weight:700;margin-top:6px}
+  .handoff .big{font-size:clamp(22px,6vw,30px);letter-spacing:.12em;color:var(--gold-ink);font-weight:700;margin-top:6px}
   .vs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
   .vs div{background:var(--surface2);border:2px solid var(--line);padding:10px}
   .vs div.win{border-color:var(--gold)}
   .vs .n{font-size:12px;letter-spacing:.12em;color:var(--chalk);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .vs .y{font-size:20px;font-weight:700;color:var(--gold);margin-top:4px}
+  .vs .y{font-size:20px;font-weight:700;color:var(--gold-ink);margin-top:4px}
   .vs small{display:block;font-size:10px;color:var(--dim);margin-top:2px}
 
   /* ---------- phones ---------- */
@@ -1305,7 +1321,7 @@ async function shareDaily(t){
 }
 function logLine(n,slotName,name,avg,tgt,tier,gain){
   const line=name?`${esc(name)} (${avg.toFixed(1)}) vs ${tgt.toFixed(1)}`:`no answer · needed ${tgt.toFixed(1)}`;
-  const who=pnp?`<b style="color:var(--gold)">${esc(pnp.p[pnp.cur].name)}</b> `:"";
+  const who=pnp?`<b style="color:var(--gold-ink)">${esc(pnp.p[pnp.cur].name)}</b> `:"";
   $("log").innerHTML+=`<div>${who}${n}. <b style="color:var(--dim)">${slotName}</b> <span>${line}</span> — ${tier}, ${gain} yds</div>`;
 }
 
@@ -1772,7 +1788,7 @@ function moveTip(){
   let off=true;
   try{off=localStorage.getItem("hm-move-tip")==="1"||Object.keys(hist).length>0||Object.keys(save.profiles).length>0;}catch(e){}
   if(off||!isStandalone()||!isIOS()) return "";
-  return `<div class="special" style="border-color:var(--gold)"><b style="color:var(--gold)">📲 PLAYED IN SAFARI BEFORE?</b>
+  return `<div class="special" style="border-color:var(--gold)"><b style="color:var(--gold-ink)">📲 PLAYED IN SAFARI BEFORE?</b>
     <span>Bring your streak into the app: in Safari open <b>👤 Profile → Move your progress</b> and tap Copy, then come back here and tap
       <b>👤 Profile → Paste progress</b>.</span>
     <span style="margin-top:6px"><button class="linkbtn" id="moveTipX">Got it</button></span></div>`;
@@ -2174,7 +2190,7 @@ function tdChoice(){
   const left=PLAYS-play;
   $("panel").innerHTML=`
     <div class="res">
-      <div class="tier" style="color:var(--gold)">TOUCHDOWN</div>
+      <div class="tier" style="color:var(--gold-ink)">TOUCHDOWN</div>
       <div class="num" style="margin-top:14px">You scored on play ${tdPlay}${bonus?` with +${bonus} bonus yards`:""}.<br>
         ${left} play${left>1?"s":""} left: keep going for bonus yards, or finish here.</div>
       <div class="entry" style="justify-content:center;flex-wrap:wrap">
@@ -2203,7 +2219,7 @@ function finish(scored,replay){
   }
   const head=`<div class="tier" style="color:${scored?"var(--gold)":"var(--hot)"}">${scored?"TOUCHDOWN":"DRIVE STALLED"}</div>
       <div class="num" style="margin-top:14px">
-        ${scored?`You covered 100 yards in ${tdPlay||play} play${(tdPlay||play)>1?"s":""}.`+(bonus?`<br><b style="color:var(--gold)">+${bonus} bonus yards</b>`:"")
+        ${scored?`You covered 100 yards in ${tdPlay||play} play${(tdPlay||play)>1?"s":""}.`+(bonus?`<br><b style="color:var(--gold-ink)">+${bonus} bonus yards</b>`:"")
                 :`You moved the ball ${yards} yards. ${GOAL-yards} short.`}
         <div class="ypp"><b>${yppText(dYds,play)}</b> yards per play</div></div>`;
   const hint=`<div class="savehint">${me()?`Saved to ${esc(me().name)}'s profile.`:"Sign in (top left) to keep your record and stats."}</div>`;
@@ -2323,6 +2339,7 @@ function setTheme(t,picked){
   $("themeBtn").innerHTML=themeLabel(t);
   $("tmenu").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
   if(picked){try{localStorage.setItem("hm-theme-pick",t);}catch(e){}}
+  barColor(t);
   snow(t==="christmas");
 }
 
@@ -3059,7 +3076,7 @@ function pnpHandoff(){
       <div class="dailytag">MULTIPLAYER · HAND IT OVER</div>
       <div class="big">${esc(s.name)}, YOU'RE UP</div>
       <div class="num" style="margin-top:10px">You're driving <b style="color:var(--chalk)">${i===0?"right ▶":"◀ left"}</b>:
-        <b style="color:var(--gold)">${GOAL-yards} yards</b> to your end zone.<br>
+        <b style="color:var(--gold-ink)">${GOAL-yards} yards</b> to your end zone.<br>
         Touchdowns: ${pnpScore()}</div>
       <div class="entry" style="justify-content:center;flex-wrap:wrap">
         <button id="ready">READY ▸</button>
@@ -3081,7 +3098,7 @@ function pnpFinish(){
   $("panel").innerHTML=`
     <div class="res">
       <div class="dailytag">MULTIPLAYER · FINAL</div>
-      <div class="tier" style="color:var(--gold)">${win<0?"IT'S A TIE":esc(pnp.p[win].name)+" WINS"}</div>
+      <div class="tier" style="color:var(--gold-ink)">${win<0?"IT'S A TIE":esc(pnp.p[win].name)+" WINS"}</div>
       <div class="vs">${pnp.p.map((s,i)=>`<div class="${i===win?"win":""}"><div class="n">${i===win?"🏆 ":""}${esc(s.name)}</div>
         <div class="y">${s.td} TD${s.td===1?"":"s"}</div><small>${i===0?"drove right ▶":"◀ drove left"} · ${s.play} play${s.play===1?"":"s"}</small></div>`).join("")}</div>
       <div class="entry" style="justify-content:center;flex-wrap:wrap">
@@ -3164,7 +3181,7 @@ function unlFinish(quit){
   $("panel").innerHTML=`
     <div class="res">
       <div class="dailytag">UNLIMITED ∞ · ${u.kind==="strikes"?"3 STRIKES":"NO LIMIT"}</div>
-      <div class="tier" style="color:var(--gold)">${quit?"RUN ENDED":pickSix?"PICK SIX: RUN OVER":"THREE STRIKES"}</div>
+      <div class="tier" style="color:var(--gold-ink)">${quit?"RUN ENDED":pickSix?"PICK SIX: RUN OVER":"THREE STRIKES"}</div>
       <div class="vs" style="grid-template-columns:1fr 1fr">
         <div class="${rec?"win":""}"><div class="n">TOUCHDOWNS</div><div class="y">${u.tds}</div><small>${rec?"🏆 new best!":`best: ${Math.max(prev,u.tds)}`}</small></div>
         <div><div class="n">PLAYS</div><div class="y">${u.plays}</div><small>${u.kind==="strikes"?`${u.strikes} strike${u.strikes===1?"":"s"}`:"no limit"}</small></div>
