@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060f1c">
 <title>Pylon Daily — the daily fantasy football guessing game</title>
+<meta name="claude:search" content="A daily NFL fantasy football guessing game: each play names a lineup slot and a points-per-game target, and you name the player whose average is closest. Seven plays to drive 100 yards on a football field, with a shared Daily Drive, free play, Unlimited and two-player modes. Similar to Wordle-style daily puzzle games.">
 <meta name="description" content="Pylon Daily is a free daily fantasy football guessing game. Name the NFL player whose fantasy points per game is closest to the target, gain yards for accuracy, and drive 100 yards in 7 plays.">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -503,6 +504,8 @@
     font-size:10px;font-weight:700;text-align:right;padding:1px 6px}
   .dist .b.today i{background:var(--gold);color:var(--on-gold)}
   .subline{font-size:12px;color:var(--dim);margin-top:12px;line-height:1.6}
+  .ypp{font-size:12px;color:var(--dim);margin-top:4px;letter-spacing:.04em}
+  .ypp b{color:var(--paper);font-weight:700}
   .subline b{color:var(--gold)}
   .pct-today:not(:empty)::before{content:" · "}
   .pct-today.solo::before{content:none}
@@ -960,6 +963,9 @@ let live=false, paused=false, acList=[], acSel=-1, playT0=0;
 // A touchdown no longer ends the drive: tdPlay is the play it was scored on (0 = not yet), and yards gained past the
 // goal line or on later plays pile up as bonus. Multiplayer is a tug-of-war that counts touchdowns instead.
 let tdPlay=0, bonus=0, celebrated=false;
+// dYds: yards gained (or lost) on every play of this drive added up, for the average yards per play
+let dYds=0;
+const yppText=(g,n)=>n?(g/n).toFixed(1).replace(/^-0\.0$/,"0.0"):"–";
 // six = a pick six (the worst possible answer): solo, the ball goes back to the 0 (or the bonus is wiped) and the drive ends;
 // in Multiplayer the other player gets the touchdown and the ball goes back to midfield.
 let pickSix=false;
@@ -1027,7 +1033,7 @@ function start(){
   if(!dailyDone()) return intro(true);
   endDaily();
   pnp=null;unl=null;paintPnpBar();
-  yards=0;play=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;
+  yards=0;play=0;dYds=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;
   slate=makeSlate();
   $("log").innerHTML="";
   nextPlay();
@@ -1205,7 +1211,7 @@ function replayDaily(date){
   practice=true;
   daily={date,no:dailyNo(date),plan:dailyPlan(date)};
   dstate={date,plays:[],shown:0,done:false};
-  yards=0;play=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;live=false;paused=false;
+  yards=0;play=0;dYds=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;live=false;paused=false;
   $("log").innerHTML="";
   slate=daily.plan.map(p=>p.slot);
   nextPlay();
@@ -1228,7 +1234,7 @@ function startDaily(){
   enterDailyRules(date);
   daily={date,no:dailyNo(date),plan:dailyPlan(date)};
   dstate=loadDaily()||{date,plays:[],shown:0,done:false};
-  yards=0;play=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;live=false;paused=false;
+  yards=0;play=0;dYds=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;live=false;paused=false;
   $("log").innerHTML="";
   slate=daily.plan.map(p=>p.slot);
   // a play left on screen when the page was closed counts as no answer
@@ -1237,7 +1243,7 @@ function startDaily(){
     dstate.plays.push({slot:pl.slot,target:pl.target,name:null,avg:null,diff:null,pct:null,best:false,gain:-10,tier:"DELAY OF GAME"});
   }
   for(const r of dstate.plays){
-    play++;applyGain(r.gain,r.six);
+    play++;dYds+=r.gain;applyGain(r.gain,r.six);
     if(r.name) used.add(r.name);
     logLine(play,r.slot,r.name,r.avg,r.target,r.tier,r.gain);
   }
@@ -1764,7 +1770,7 @@ function intro(nudge){
   if(pendingData){const d=pendingData;pendingData=null;applyData(d);}
   pnp=null;unl=null;paintPnpBar();
   document.body.classList.remove("indrive");
-  yards=0;play=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;live=false;paused=false;
+  yards=0;play=0;dYds=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;live=false;paused=false;
   paintBoard();drawPool();
   const today=todayET(), no=dailyNo(today), saved=loadDaily(), done=!!(saved&&saved.done);
   const dLabel = done ? `DAILY #${no} RESULT` : saved&&saved.shown ? `RESUME DAILY DRIVE #${no} ▸` : `PLAY DAILY DRIVE #${no} ▸`;
@@ -2067,6 +2073,7 @@ function showResult(p,gain,tier,blurb,diff,fixed,extra,rk){
   const best=!!(rk&&rk.best);
   const top=closestList(p,3);
   recordPlay(p,gain,p?diff:null,best);
+  dYds+=gain;
   if(daily){
     dstate.plays.push({slot,target,name:p?p[0]:null,avg:p?p[2]:null,diff:p?+diff.toFixed(2):null,
       pct:rk?+rk.pct.toFixed(4):null,best,gain,tier,...(rk&&rk.six?{six:true}:{})});
@@ -2167,7 +2174,8 @@ function finish(scored,replay){
   const head=`<div class="tier" style="color:${scored?"var(--gold)":"var(--hot)"}">${scored?"TOUCHDOWN":"DRIVE STALLED"}</div>
       <div class="num" style="margin-top:14px">
         ${scored?`You covered 100 yards in ${tdPlay||play} play${(tdPlay||play)>1?"s":""}.`+(bonus?`<br><b style="color:var(--gold)">+${bonus} bonus yards</b>`:"")
-                :`You moved the ball ${yards} yards. ${GOAL-yards} short.`}</div>`;
+                :`You moved the ball ${yards} yards. ${GOAL-yards} short.`}
+        <div class="ypp"><b>${yppText(dYds,play)}</b> yards per play</div></div>`;
   const hint=`<div class="savehint">${me()?`Saved to ${esc(me().name)}'s profile.`:"Sign in (top left) to keep your record and stats."}</div>`;
   if(daily&&practice){
     const isToday=daily.date===todayET();
@@ -2645,7 +2653,8 @@ let hist={};
 function loadHist(){
   try{const h=JSON.parse(localStorage.getItem(HIST_KEY)||"{}"); if(h&&typeof h==="object") hist=h;}catch(e){}
   // an official Daily finished before this feature existed still counts
-  const d=loadDaily(); if(d&&d.done&&!hist[d.date]) recordHist(d,true);
+  // also fills in yards per play (g, n) for today's Daily if it was finished before that was saved
+  const d=loadDaily(); if(d&&d.done&&(!hist[d.date]||hist[d.date].n==null)) recordHist(d,true);
   paintStreak();
 }
 function saveHist(){try{localStorage.setItem(HIST_KEY,JSON.stringify(hist));}catch(e){}paintStreak();}
@@ -2661,7 +2670,8 @@ function recordHist(st,quiet){
   if(!st||!st.date) return;
   const t=tally(st.plays), y=t.yards;
   const old=hist[st.date]||{};
-  hist[st.date]={td:y>=GOAL,plays:t.tdPlay||st.plays.length,yards:y,bonus:t.bonus,hc:st.plays.filter(r=>r.best).length,posted:!!old.posted};
+  hist[st.date]={td:y>=GOAL,plays:t.tdPlay||st.plays.length,yards:y,bonus:t.bonus,hc:st.plays.filter(r=>r.best).length,
+    g:st.plays.reduce((a,r)=>a+(+r.gain||0),0),n:st.plays.length,posted:!!old.posted};
   saveHist();
 }
 // a day streak: Dailies finished on back-to-back days, still alive if the last one was today or yesterday
@@ -2880,8 +2890,11 @@ function dailyStatsHTML(){
   buckets.push({k:"NO TD",c:n-tds,on:!!(today&&!today.td)});
   const max=Math.max(1,...buckets.map(b=>b.c));
   const u=unlBest();
+  // average yards per play over every Daily that saved it (Dailies before Dec 9, 2026 only kept a summary)
+  const yd=days.filter(d=>hist[d].n), yg=yd.reduce((a,d)=>a+hist[d].g,0), yn=yd.reduce((a,d)=>a+hist[d].n,0);
   return `<h3>📅 DAILY DRIVE</h3>
     <div class="statgrid four">${cell("PLAYED",n)}${cell("TD %",n?Math.round(tds/n*100):"–")}${cell("🔥 STREAK",cur)}${cell("BEST STREAK",best)}</div>
+    ${yn?`<div class="subline" style="text-align:center;margin-top:8px">Average <b>${yppText(yg,yn)}</b> yards per play</div>`:""}
     ${today?`<div class="subline" style="text-align:center"><span class="pct-today solo"></span></div>`:""}
     ${n?`<div class="dist" style="margin-top:10px">${buckets.map(b=>`<div class="b${b.on?" today":""}"><span>${b.k}</span><i style="width:${Math.max(6,b.c/max*100)}%">${b.c}</i></div>`).join("")}</div>`
        :`<p style="margin-top:8px">Finish a Daily Drive and your results show up here.</p>`}
@@ -2942,7 +2955,7 @@ function pnpSetup(){
   pnp=null;unl=null;paintPnpBar();
   clearInterval(timer);
   document.body.classList.remove("indrive");
-  yards=0;play=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;live=false;paused=false;
+  yards=0;play=0;dYds=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;live=false;paused=false;
   paintBoard();
   let n=["PLAYER 1","PLAYER 2"];
   try{const s=JSON.parse(localStorage.getItem("hm-pnp")||"null");if(Array.isArray(s)) n=[s[0]||n[0],s[1]||n[1]];}catch(e){}
@@ -2989,7 +3002,7 @@ function pnpStart(a,b){
 function pnpLoad(i){
   pnp.cur=i;
   const s=pnp.p[i];
-  yards=pnpProg(i,pnp.pos);play=s.play;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=s.used;slate=pnp.slate;over=false;live=false;paused=false;
+  yards=pnpProg(i,pnp.pos);play=s.play;dYds=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=s.used;slate=pnp.slate;over=false;live=false;paused=false;
   paintBoard();paintPnpBar();
 }
 function pnpStore(){
@@ -3079,7 +3092,7 @@ function unlSetup(){
   endDaily();
   pnp=null;unl=null;paintPnpBar();clearInterval(timer);
   document.body.classList.remove("indrive");
-  yards=0;play=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;live=false;paused=false;
+  yards=0;play=0;dYds=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;live=false;paused=false;
   paintBoard();
   const b=unlBest(), extras=filterWords();
   $("panel").innerHTML=`
@@ -3106,7 +3119,7 @@ function unlStart(kind){
   endDaily();
   pnp=null;clearInterval(timer);
   unl={kind,tds:0,strikes:0,plays:0};
-  yards=0;play=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;
+  yards=0;play=0;dYds=0;tdPlay=0;bonus=0;celebrated=false;pickSix=false;used=new Set();over=false;
   slate=makeSlate();
   $("log").innerHTML="";
   paintPnpBar();
@@ -3126,6 +3139,7 @@ function unlFinish(quit){
         <div class="${rec?"win":""}"><div class="n">TOUCHDOWNS</div><div class="y">${u.tds}</div><small>${rec?"🏆 new best!":`best: ${Math.max(prev,u.tds)}`}</small></div>
         <div><div class="n">PLAYS</div><div class="y">${u.plays}</div><small>${u.kind==="strikes"?`${u.strikes} strike${u.strikes===1?"":"s"}`:"no limit"}</small></div>
       </div>
+      <div class="ypp"><b>${yppText(dYds,u.plays)}</b> yards per play</div>
       <div class="entry" style="justify-content:center;flex-wrap:wrap">
         <button id="unlAgain">PLAY AGAIN ↺</button>
         <button class="ghost" id="unlMenu">MENU</button>
