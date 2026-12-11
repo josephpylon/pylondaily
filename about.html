@@ -44,6 +44,10 @@
   li+li{margin-top:6px}
   b{color:var(--chalk)}
   .small{font-size:11px;color:var(--dim);margin-top:22px;text-align:center}
+  h3{font-size:11px;letter-spacing:.16em;color:var(--chalk);margin:16px 0 6px}
+  .math{border-left:3px solid var(--gold);padding:8px 12px;margin:8px 0;background:rgba(127,127,127,.08)}
+  .math div{padding-left:2ch;text-indent:-2ch}   /* a wrapped line sits under its first word */
+  .math .eq{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
   @media(max-width:520px){body{font-size:13px}section{padding:14px 15px}}
 </style>
 </head>
@@ -64,11 +68,48 @@
   </section>
 
   <section>
+    <h2>HOW SCORING WORKS</h2>
+    <h3>FANTASY POINTS</h3>
+    <p>Each player's season total uses nflverse's standard fantasy scoring:</p>
+    <div class="math">
+      <div>&nbsp;&nbsp;passing yards &times; 0.04</div>
+      <div>+ passing touchdowns &times; 4</div>
+      <div>&minus; interceptions thrown &times; 2</div>
+      <div>+ rushing and receiving yards &times; 0.1</div>
+      <div>+ rushing, receiving and return touchdowns &times; 6</div>
+      <div>+ two-point conversions &times; 2</div>
+      <div>&minus; fumbles lost &times; 2</div>
+      <div class="eq">= <b>Standard</b> (no PPR)</div>
+      <div><b>Half PPR</b> = Standard + 0.5 &times; receptions</div>
+      <div><b>Full PPR</b> = Standard + 1 &times; receptions</div>
+    </div>
+    <p><b>Points per game</b> = season total &divide; games with a recorded stat. In the Yards options,
+      <b>yards per game</b> = season yards &divide; games played. The Daily Drive always uses Full PPR.</p>
+
+    <h3>YARDS FOR EACH ANSWER</h3>
+    <p>Every player who fits the slot and hasn't been used yet in the drive is ranked by how far their average is
+      from the target. <b>p</b> is the share of them that are closer to it than your answer.</p>
+    <div class="math">
+      <div>nobody closer (p = 0) &rarr; <b>+35</b></div>
+      <div>p under 0.4 &rarr; 35 &times; (1 &minus; p &divide; 0.4)<sup>2.5</sup></div>
+      <div>p from 0.4 to 0.75 &rarr; &minus;10 &times; (p &minus; 0.4) &divide; 0.35</div>
+      <div>p 0.75 or more &rarr; <b>&minus;10</b></div>
+      <div>no answer in time &rarr; <b>&minus;10</b></div>
+    </div>
+    <p>Yards are rounded to whole numbers. Example: if 10% of the players are closer (p = 0.1), you gain
+      35 &times; 0.75<sup>2.5</sup> &asymp; 17 yards.</p>
+    <p>The ball can't go back past your own goal line. Reach 100 yards for a touchdown; plays after that add bonus yards.
+      <b>Pick six:</b> if no eligible player is further from the target than your answer, the ball goes back to your
+      goal line and the drive ends.</p>
+  </section>
+
+  <section>
     <h2>WHERE THE NUMBERS COME FROM</h2>
     <p>Player stats come from <a href="https://github.com/nflverse/nflverse-data" rel="noopener">nflverse</a>, an
       open, community-maintained source of NFL data shared under the
       <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> license, and refresh automatically every morning during the season.
-      Fantasy points use standard scoring (Full PPR, Half PPR or no PPR) and match the
+      Pylon Daily changes that data only by turning season totals into per-game averages and leaving out players
+      without a fantasy point. Fantasy points match the
       <a href="https://fantasytools.ai/fantasy-points-leaders/" rel="noopener">fantasytools.ai</a> leaderboard;
       passing, rushing and receiving yards were checked against other public stat sites.</p>
     <p>If a number looks wrong, use the suggestion box in the game and it gets fixed.</p>
@@ -81,7 +122,8 @@
       <li><b>Saved on your device only:</b> your profile name, stats, Daily results and streak, and your settings. They
         live in your browser's storage and never leave it. Clearing this site's data in your browser removes them.</li>
       <li><b>"You beat X% of players":</b> when you finish the official Daily Drive, the game sends your score for that
-        day (one number) and a random ID made up by your browser, so each result is counted once. No name, no email.</li>
+        day (one number) and a random ID made up by your browser, so each result is counted once. No name, no email.
+        The random ID is deleted after 3 days; the day's score counts are deleted after 60 days.</li>
       <li><b>Daily reminder:</b> if you add a calendar reminder, the game asks the site for a calendar file with the time
         and date you picked. Nothing is saved, and the reminder then lives in your own calendar.</li>
       <li><b>Move your progress:</b> the code you copy holds your stats and settings. It goes wherever you paste it and
@@ -95,17 +137,34 @@
       <li><b>Hosting:</b> the site runs on Cloudflare, which, like any web host, briefly handles basic request
         information (such as IP addresses) to deliver and protect the site.</li>
     </ul>
-    <p>Nothing is sold or shared with anyone else.</p>
+    <p>Nothing is sold or shared with anyone else, and nothing is used for advertising.</p>
+    <p><b>Children:</b> Pylon Daily isn't aimed at children under 13 and doesn't knowingly collect personal
+      information from them. If you're under 13, please don't put your name or email in the suggestion box.</p>
+    <p><b>Your choices:</b> you can delete everything the game keeps on your device by clearing this site's data in
+      your browser. To ask about or delete a suggestion you sent, say so in a note through the suggestion box.</p>
+    <p><b>Changes:</b> if what the game keeps or sends ever changes, this page will say so, and the date at the
+      bottom will change.</p>
   </section>
 
   <section>
     <h2>THE FINE PRINT</h2>
     <p>Pylon Daily is an independent fan project. It is <b>not affiliated with, endorsed by or sponsored by the
-      NFL</b>, any team or any fantasy football platform. Team names and abbreviations are used only to identify
-      players. The game is for fun: no money, no prizes, no betting.</p>
+      NFL</b>, the NFL Players Association, any team, any player, nflverse, fantasytools.ai or any fantasy football
+      platform.</p>
+    <p><b>Trademarks:</b> NFL, team names and team abbreviations are trademarks of their owners and are used here only
+      to identify players and teams. Player names and statistics are used as factual information; no player endorses
+      the game. Pylon Daily uses no team or league logos.</p>
+    <p><b>No money involved:</b> the game is free and just for fun. There are no purchases, entry fees, prizes or
+      betting.</p>
+    <p><b>No guarantees:</b> the game and its stats are provided "as is", without warranties of any kind. Stats can
+      contain errors or be out of date, so don't rely on them for fantasy, betting or any other decisions. To the
+      extent the law allows, the maker of Pylon Daily isn't liable for any loss or damage from using the site.</p>
+    <p><b>Other sites:</b> links to nflverse, Web3Forms and other sites are for reference; their own terms and privacy
+      policies apply there.</p>
+    <p>&copy; 2026 Pylon Daily. Player stats from nflverse under CC BY 4.0.</p>
   </section>
 
-  <div class="small">Last updated November 15, 2026 · <a href="./">Play today's drive</a></div>
+  <div class="small">Last updated December 11, 2026 · <a href="./">Play today's drive</a></div>
 </div>
 </body>
 </html>
