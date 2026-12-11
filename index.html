@@ -195,6 +195,12 @@
   .tbody p{font-size:13px;color:var(--paper);line-height:1.7;margin-bottom:12px}
   .tbody p b{color:var(--chalk)}
   .tbody a{color:var(--gold-ink)}
+  /* Christmas Day thank-you note */
+  .xmas{text-align:center}
+  .xmas .tree{font-size:44px;line-height:1;margin:4px 0 10px}
+  .xmas h2{color:var(--gold-ink)}
+  .xmas .tbody p{text-align:left}
+  .xmas .sig{text-align:right!important;color:var(--gold-ink)!important;font-style:italic}
   .tbody .tsmall{font-size:11px;color:var(--dim)}
   .tfield{position:relative;height:46px;margin:6px 0 4px;border:2px solid var(--fborder);
     background:repeating-linear-gradient(90deg,var(--turf1) 0 10%,var(--turf2) 10% 20%);overflow:hidden}
@@ -840,6 +846,7 @@
 <div class="modal" id="acct" role="dialog" aria-modal="true" aria-label="Profile and data"><div class="card" id="acctCard"></div></div>
 <div class="modal" id="appM" role="dialog" aria-modal="true" aria-label="Pylon Daily as an app"><div class="card tut" id="appCard"></div></div>
 <div class="modal" id="remM" role="dialog" aria-modal="true" aria-label="Daily reminder"><div class="card" id="remCard"></div></div>
+<div class="modal" id="xmasM" role="dialog" aria-modal="true" aria-label="Merry Christmas"><div class="card tut xmas" id="xmasCard"></div></div>
 
 <script>
 // Season lines: name,team,games,full-PPR total,standard total. Half-PPR is the midpoint of the two.
@@ -1576,6 +1583,7 @@ function openTut(){
 }
 function closeTut(go){
   $("tut").classList.remove("open");
+  maybeXmas();
   try{localStorage.setItem(TUT_KEY,"1");}catch(e){}
   if(go&&!live&&!(daily&&!over)&&!dailyDone()) startDaily();
 }
@@ -1888,6 +1896,7 @@ function specialBanner(){
 }
 function intro(nudge){
   endDaily();
+  maybeXmas();
   if(pendingData){const d=pendingData;pendingData=null;applyData(d);}
   pnp=null;unl=null;paintPnpBar();
   document.body.classList.remove("indrive");
@@ -2284,6 +2293,7 @@ function finish(scored,replay){
   if(pnp){pnpStore();return pnpFinish();}
   if(unl) return unlFinish(false);
   over=true;live=false;paused=false;clearInterval(timer);
+  maybeXmas();
   paintSimple();
   $("rookieT").disabled=$("teamSel").disabled=scoring==="pass";
   document.body.classList.remove("indrive");
@@ -2512,7 +2522,7 @@ function goHome(){
   }
   clearInterval(timer);live=false;paused=false;
   closeAc();
-  $("acct").classList.remove("open");$("tut").classList.remove("open");$("appM").classList.remove("open");$("remM").classList.remove("open");
+  $("acct").classList.remove("open");$("tut").classList.remove("open");$("appM").classList.remove("open");$("remM").classList.remove("open");closeXmas();
   $("fmenu").classList.remove("open");$("tmenu").classList.remove("open");
   intro();
   scrollTo({top:0,behavior:"smooth"});
@@ -2938,6 +2948,32 @@ function maybeAppNotice(){
   },700);
 }
 const closeApp=()=>$("appM").classList.remove("open");
+/* Christmas Day: a thank-you note from the creator, once per device per year, on the player's own December 25.
+   Never on top of a play or another window: it is tried on load, on the start screen and when a drive ends. */
+function xmasToday(){const d=new Date();return d.getMonth()===11&&d.getDate()===25;}   // declarations, so intro() can call them during load
+function xmasKey(){return "hm-xmas-"+new Date().getFullYear();}
+function maybeXmas(){
+  if(!xmasToday()) return;
+  try{if(localStorage.getItem(xmasKey())==="1") return;}catch(e){return;}
+  setTimeout(()=>{
+    if(!xmasToday()||live||document.querySelector(".modal.open")||(daily&&!over)) return;
+    try{if(localStorage.getItem(xmasKey())==="1") return;localStorage.setItem(xmasKey(),"1");}catch(e){return;}
+    $("xmasCard").innerHTML=`<button class="ghost x" id="xmasX" aria-label="Close">✕</button>
+      <div class="tree" aria-hidden="true">🎄</div>
+      <h2>MERRY CHRISTMAS</h2>
+      <div class="tbody">
+        <p>Thank you for playing Pylon Daily. Whether this is your first drive or you've been here since Daily #1, it means a
+          lot to me that you spend a few minutes of your day with my game.</p>
+        <p>I hope today is full of family, good food and great football. Merry Christmas, and happy holidays!</p>
+        <p class="sig">From the creator of Pylon Daily</p>
+      </div>
+      <div class="row" style="justify-content:center;margin-top:6px"><button id="xmasOk">MERRY CHRISTMAS ▸</button></div>`;
+    $("xmasM").classList.add("open");$("xmasOk").focus({preventScroll:true});
+  },500);
+}
+const closeXmas=()=>$("xmasM").classList.remove("open");
+$("xmasM").addEventListener("click",e=>{const id=e.target.id;if(id==="xmasM"||id==="xmasX"||id==="xmasOk") closeXmas();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("xmasM").classList.contains("open")) closeXmas();});
 $("appM").addEventListener("click",async e=>{
   const id=e.target.id;
   if(id==="appM"||id==="appX"||id==="appLater") return closeApp();
@@ -3349,7 +3385,7 @@ paintFooter();
 paintSuggest();
 intro();
 maybeTutorial();
-maybeAppNotice();
+maybeXmas();maybeAppNotice();
 refreshData();
 </script>
 </body>
