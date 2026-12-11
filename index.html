@@ -358,6 +358,7 @@
   .poschips button{flex:1 1 0;min-width:0;padding:10px 0;background:var(--input);color:var(--paper);border:2px solid var(--line2);
     font-size:13px;letter-spacing:.08em}
   .poschips button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
+  .poschips button[data-p]:not([data-p=""])[aria-pressed="true"]::before{content:"✓";margin-right:4px}
   .poschips button:disabled{opacity:.4;cursor:not-allowed;filter:none}
   .poschips button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   @media (max-width:480px){
@@ -751,7 +752,7 @@
         <div class="sexp" id="scoreExp"></div>
       </div>
       <div class="setrow">
-        <label id="posLbl">🧩 POSITIONS</label>
+        <label id="posLbl">🧩 POSITIONS · PICK ONE OR MORE</label>
         <div class="poschips" id="posChips" role="group" aria-labelledby="posLbl">
           <button type="button" data-p="">ALL</button><button type="button" data-p="QB">QB</button><button type="button" data-p="RB">RB</button><button type="button" data-p="WR">WR</button><button type="button" data-p="TE">TE</button>
         </div>
@@ -1537,7 +1538,7 @@ const TUT=[
      <div class="tkeys">
        <div><span class="key">⏱</span><span><b>Clock:</b> Standard (25 s a play), Speed (5 s) or Learning (no clock, averages shown in the player pool).</span></div>
        <div><span class="key">🎯</span><span><b>What you guess:</b> fantasy points per game (Full PPR, Half PPR, Standard) or yards per game (Passing, Rushing, Receiving, All).</span></div>
-       <div><span class="key">🧩</span><span><b>Positions:</b> all of them, just one (every play a WR, say), or any mix you tap.</span></div>
+       <div><span class="key">🧩</span><span><b>Positions:</b> tap one (every play a WR, say) or tap several to mix them. All positions is the default.</span></div>
        <div><span class="key">🏈</span><span><b>Which players:</b> everyone, one team, one division, or rookies only.</span></div>
        <div><span class="key">∞</span><span><b>Unlimited:</b> one endless drive. Play until three strikes, or with no limit at all.</span></div>
        <div><span class="key">👥</span><span><b>Multiplayer:</b> a tug-of-war for two on one phone. Score touchdowns for as long as you like.</span></div>
@@ -3055,9 +3056,9 @@ function paintPos(){
   const name=SCORING[scoring].label.replace(" YDS","").toLowerCase();
   const gone=off.length&&av.length?` ${listWords(off,"and")} ${off.length>1?"aren't":"isn't"} used in ${name[0].toUpperCase()+name.slice(1)}.`:"";
   $("posNote").textContent=prefs?"":!av.length?"Passing is always quarterbacks.":
-    cur.length===1?`Every play is a ${cur[0]}.`+gone:
-    cur.length>1?`Every play is a ${listWords(cur,"or")}, and two plays take ${cur.length===2?"either":"any of them"}.`+gone:
-    (gone?gone.trim().replace(/\.$/,`, so ${listWords(av.map(p=>p+"s"),"and")} are all in play.`):"Tap one position, or several, to play only those.");
+    cur.length===1?`Every play is a ${cur[0]}. Tap more positions to mix them in.`+gone:
+    cur.length>1?`Every play is a ${listWords(cur,"or")}, and two plays take ${cur.length===2?"either":"any of them"}. Tap a position again to drop it.`+gone:
+    (gone?gone.trim().replace(/\.$/,`, so ${listWords(av.map(p=>p+"s"),"and")} are all in play.`):"Tap as many positions as you like: one for a drive of just that position, or several to mix them.");
 }
 $("posChips").onclick=e=>{
   const b=e.target.closest("button"); if(!b||b.disabled) return;
