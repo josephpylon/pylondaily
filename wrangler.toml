@@ -1,0 +1,17 @@
+# Cloudflare Pages settings for pylondaily.com.
+# While this file exists, Cloudflare reads the site's bindings from here instead of the dashboard.
+# To go back to dashboard settings: delete this file and push (the last deploy's settings carry over).
+name = "pylondaily"
+pages_build_output_dir = "."
+compatibility_date = "2026-11-01"
+
+# "You beat X%" counter, original store (kept so older results still count).
+[[kv_namespaces]]
+binding = "HM_STATS"
+id = "cec2c805da924d92b1b02487c709ca04"
+
+# "You beat X%" counter, D1 database (used first when present).
+[[d1_databases]]
+binding = "HM_DB"
+database_name = "pylon-daily"
+database_id = "87ba3fd7-7c4c-4909-ad5f-53b6616b81d7"
