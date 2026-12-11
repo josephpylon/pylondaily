@@ -9,8 +9,8 @@
 //   HM_DB    a D1 database (preferred). Tables are created on first use. One row per device per day is enforced
 //            by the database itself and each score's total goes up in a single step, so results that arrive at
 //            the same moment are all counted, and there's no daily write cap that a busy day could hit.
-//   HM_STATS the older KV namespace. Used on its own until HM_DB is bound; once HM_DB is there, KV is only read,
-//            and its counts for a day are added in, so results sent before the switch still count.
+//   HM_STATS the older KV namespace. Days before D1_FROM stay entirely on KV (so a day is never split between
+//            the two stores); from D1_FROM on, KV is only read and its counts for the day are added in.
 // Privacy (about.html): the device ID is kept 3 days, a day's score counts 60 days.
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -19,6 +19,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 });
 
 const DAY = 24 * 60 * 60 * 1000;
+const D1_FROM = "2026-12-12";   // first Daily counted in D1; earlier days keep using KV as before
 let tablesReady = false;   // per running instance; CREATE TABLE IF NOT EXISTS is safe to repeat
 
 async function ensureTables(db) {
@@ -66,8 +67,8 @@ export async function onRequest({ request, env, waitUntil }) {
     return json({ error: "method" }, 405);
   }
 
-  // ---------- D1 ----------
-  if (env.HM_DB) {
+  // ---------- D1 (from D1_FROM on) ----------
+  if (env.HM_DB && date >= D1_FROM) {
     const db = env.HM_DB;
     await ensureTables(db);
     if (post) {
@@ -93,7 +94,8 @@ export async function onRequest({ request, env, waitUntil }) {
     return json({ counts, store: "d1" });
   }
 
-  // ---------- KV only (until HM_DB is bound) ----------
+  // ---------- KV (days before D1_FROM, or no HM_DB) ----------
+  if (!env.HM_STATS) return json({ counts: {}, store: "kv" });
   const key = "d:" + date;
   if (post) {
     const seenKey = "p:" + date + ":" + post.id;
