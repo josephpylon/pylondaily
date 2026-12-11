@@ -908,7 +908,10 @@ const listWords=(a,join)=>a.length<2?(a[0]||""):a.slice(0,-1).join(", ")+" "+joi
 // so every device still deals the same drive.
 const SPECIAL_DAYS={
   "2026-11-26":{name:"THANKSGIVING",emoji:"🦃",teams:["CHI","DET","PHI","DAL","KC","BUF"],
-    games:"Bears at Lions, Eagles at Cowboys and Chiefs at Bills",teamWords:"Bears, Lions, Eagles, Cowboys, Chiefs and Bills"}
+    games:"Bears at Lions, Eagles at Cowboys and Chiefs at Bills",teamWords:"Bears, Lions, Eagles, Cowboys, Chiefs and Bills"},
+  // Christmas 2026 is a Friday: Packers at Bears, Bills at Broncos, Rams at Seahawks (2026 NFL schedule)
+  "2026-12-25":{name:"CHRISTMAS",emoji:"🎄",teams:["GB","CHI","BUF","DEN","LAR","SEA"],
+    games:"Packers at Bears, Bills at Broncos and Rams at Seahawks",teamWords:"Packers, Bears, Bills, Broncos, Rams and Seahawks"}
 };
 // Weekly themed Dailies, from Saturday Dec 12, 2026 (earlier Dailies stay exactly as they were):
 // Saturdays deal all seven plays at one position, rotating WR, RB, QB, TE week by week;
