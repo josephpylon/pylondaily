@@ -35,6 +35,7 @@
   // dark by default; remember a switch to light on this device
   // Christmas is the default theme for the holiday season (until New Year's Day 2027) for anyone who hasn't picked a
   // theme from the menu; a pick (hm-theme-pick) is remembered on this device.
+  // patchnotes.html and about.html repeat this rule in their own head script (pdTheme): change them together.
   var t=null; try{ t=localStorage.getItem("hm-theme-pick"); }catch(e){}
   if(!t) t=Date.now()<Date.parse("2027-01-01T05:00:00-05:00")?"christmas":"dark";
   if(t==="light"||t==="christmas") document.documentElement.dataset.theme=t;
