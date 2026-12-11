@@ -353,6 +353,13 @@
   .chk{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--paper);margin-top:14px;cursor:pointer}
   .chk input{width:16px;height:16px;accent-color:var(--gold);margin:0}
   .chk small{color:var(--faint);font-size:10px;letter-spacing:.06em}
+  /* position chips: ALL, or any mix of QB RB WR TE */
+  .poschips{display:flex;gap:8px}
+  .poschips button{flex:1 1 0;min-width:0;padding:10px 0;background:var(--input);color:var(--paper);border:2px solid var(--line2);
+    font-size:13px;letter-spacing:.08em}
+  .poschips button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
+  .poschips button:disabled{opacity:.4;cursor:not-allowed;filter:none}
+  .poschips button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   @media (max-width:480px){
     .setbox summary{flex-wrap:wrap;row-gap:4px}
     .setbox .ssum{order:3;flex-basis:100%;text-align:left}
@@ -744,6 +751,13 @@
         <div class="sexp" id="scoreExp"></div>
       </div>
       <div class="setrow">
+        <label id="posLbl">🧩 POSITIONS</label>
+        <div class="poschips" id="posChips" role="group" aria-labelledby="posLbl">
+          <button type="button" data-p="">ALL</button><button type="button" data-p="QB">QB</button><button type="button" data-p="RB">RB</button><button type="button" data-p="WR">WR</button><button type="button" data-p="TE">TE</button>
+        </div>
+        <div class="sexp" id="posNote"></div>
+      </div>
+      <div class="setrow">
         <label for="teamSel">🏈 WHICH PLAYERS</label>
         <select id="teamSel" aria-label="Team or division"></select>
         <div class="sexp" id="teamNote"></div>
@@ -751,7 +765,7 @@
       </div>
       <div class="sreset">
         <button class="ghost small" id="setReset">↺ RESET SETTINGS</button>
-        <small>Back to normal: Standard clock · Full PPR · All teams</small>
+        <small>Back to normal: Standard clock · Full PPR · All positions · All teams</small>
       </div>
       <div class="sfoot">Changing a setting starts a new drive.</div>
     </div>
@@ -877,6 +891,18 @@ const teamSet=()=>oneTeam()?[team]:DIVS[team.slice(2)];
 const teamLabel=()=>oneTeam()?TEAM_NAMES[team]:team.slice(2);
 // in force? Not in Passing (too few quarterbacks), and one team has too few runners for Rushing (divisions work)
 const tm=()=>!!team&&scoring!=="pass"&&!(scoring==="rush"&&oneTeam());
+// Positions filter (free play, Unlimited, Multiplayer; the Daily ignores it): posSel = the positions picked, [] = all.
+// Only positions the scoring uses count (Rushing: QB, RB; Receiving: RB, WR, TE; Passing: none), and picking every one
+// of those is the same as ALL. pf() = the positions in force right now, [] when there's no filter.
+const POS4=["QB","RB","WR","TE"];
+let posSel=[];
+const posAvail=()=>scoring==="pass"?[]:scoring==="rush"?["QB","RB"]:scoring==="rec"?["RB","WR","TE"]:POS4;
+function pf(){
+  try{if(prefs) return [];}catch(e){}   // prefs (Daily rules in force) is declared further down
+  const av=posAvail(), s=POS4.filter(p=>posSel.includes(p)&&av.includes(p));
+  return s.length&&s.length<av.length?s:[];
+}
+const listWords=(a,join)=>a.length<2?(a[0]||""):a.slice(0,-1).join(", ")+" "+join+" "+a[a.length-1];
 // Special Dailies: on these dates the Daily only uses players from the listed teams. The dates and teams are fixed here,
 // so every device still deals the same drive.
 const SPECIAL_DAYS={
@@ -905,8 +931,9 @@ let special=null;   // the special Daily in force right now (only while a Daily 
 const specialFor=d=>SPECIAL_DAYS[d]||weeklyTheme(d);
 const specialTitle=sp=>sp.title||sp.name[0]+sp.name.slice(1).toLowerCase();
 const keep=a=>special?(special.teams?a.filter(p=>special.teams.includes(p[1])):special.rookies?a.filter(p=>ROOKIES.has(p[0])):a):rk()?a.filter(p=>ROOKIES.has(p[0])):tm()?a.filter(p=>teamSet().includes(p[1])):a;
-const filterTag=()=>rk()?" · ROOKIES":tm()?" · "+teamLabel().toUpperCase():"";
-const filterWords=()=>rk()?"rookies only":tm()?teamLabel()+" only":"";
+const filterTag=()=>(rk()?" · ROOKIES":tm()?" · "+teamLabel().toUpperCase():"")+(pf().length?" · "+pf().join("+"):"");
+const filterWords=()=>[rk()?"rookies only":tm()?teamLabel()+" only":"",pf().length?listWords(pf().map(p=>p+"s"),"and")+" only":""]
+  .filter(Boolean).join(", ");
 // what the number means, in prompts and results
 const unitLong=()=>isRec()?SCORING[scoring].word:SCORING[scoring].word+" points";
 const unitShort=()=>isRec()?"yards":"points";
@@ -1019,7 +1046,7 @@ const SLOT_HINT={
 };
 // hint under the prompt: who fits the slot, and in All Yards what gets added up
 function slotHint(s){
-  const who = scoring==="rush"&&s==="SUPERFLEX" ? "any RB or QB" : SLOT_HINT[s];
+  const who = scoring==="rush"&&s==="SUPERFLEX" ? "any RB or QB" : SLOT_HINT[s] || (s.includes("/")?"any "+listWords(s.split("/"),"or"):undefined);
   if(scoring==="all") return (who?who+" · ":"")+"passing + rushing + receiving yards";
   return who;
 }
@@ -1090,6 +1117,14 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 // Rookies Only skips the QB-only slot: too few rookie quarterbacks have played.
 function makeSlate(){
   const pick=a=>a[Math.floor(Math.random()*a.length)];
+  // Positions picked in Game settings: one position = seven plays at it; several = each at least once, two mixed plays
+  // ("WR/TE": any of them counts) and the rest at random among them
+  const pos=pf();
+  if(pos.length===1) return Array(7).fill(pos[0]);
+  if(pos.length>1){
+    const mix=pos.join("/");
+    return shuffle([...pos,mix,mix,...Array.from({length:7-pos.length-2},()=>pick(pos))]);
+  }
   // one team is a small pool, so every play is a wide slot
   if(tm()&&oneTeam()) return isRec() ? Array(7).fill("FLEX")
     : shuffle(["SUPERFLEX","SUPERFLEX","SUPERFLEX","FLEX","FLEX","FLEX","FLEX"]);
@@ -1126,7 +1161,7 @@ function nextPlay(){
   paintSimple();
   play++;
   slot=slate[(play-1)%slate.length];   // Multiplayer has no play limit, so it goes round the slate again
-  allowed=SLOTS[slot];
+  allowed=SLOTS[slot]||slot.split("/");   // "WR/TE" = a mixed play from the Positions setting
   if(daily){
     target=daily.plan[play-1].target;
     dstate.shown=play;saveDaily();
@@ -1135,12 +1170,12 @@ function nextPlay(){
     // a small pool (one team, one division) can run out of regulars: ask about anyone still unused
     if(!cands.length) cands=allowed.flatMap(p=>POOL[p]).filter(p=>!used.has(p[0]));
     // a long Multiplayer game can use up a small pool: that player may name anyone again
-    if(!cands.length&&(pnp||unl)){used.clear();cands=allowed.flatMap(p=>TARGETS[p]);if(!cands.length) cands=allowed.flatMap(p=>POOL[p]);}
+    if(!cands.length&&(pnp||unl||pf().length)){used.clear();cands=allowed.flatMap(p=>TARGETS[p]);if(!cands.length) cands=allowed.flatMap(p=>POOL[p]);}
     if(!cands.length) return finish(yards>=GOAL);
     target=cands[Math.floor(Math.random()*cands.length)][2];
   }
   paintBoard();
-  const pill=`<span class="pos-pill ${allowed.length>1?(slot==="FLEX"?"flex":"sflex"):""}">${slot}</span>`;
+  const pill=`<span class="pos-pill ${allowed.length>1?(slot==="SUPERFLEX"?"sflex":"flex"):""}">${slot}</span>`;
   $("panel").innerHTML=`
     <div class="plabel">${daily?`${special?special.emoji+" "+special.name+" ":""}DAILY DRIVE #${daily.no}${practice?(daily.date===todayET()?" REPLAY (DOESN'T COUNT)":" · REPLAY (DOESN'T COUNT)"):""} · `
       :pnp?`MULTIPLAYER · ${esc(pnp.p[pnp.cur].name)} · `
@@ -1502,6 +1537,7 @@ const TUT=[
      <div class="tkeys">
        <div><span class="key">⏱</span><span><b>Clock:</b> Standard (25 s a play), Speed (5 s) or Learning (no clock, averages shown in the player pool).</span></div>
        <div><span class="key">🎯</span><span><b>What you guess:</b> fantasy points per game (Full PPR, Half PPR, Standard) or yards per game (Passing, Rushing, Receiving, All).</span></div>
+       <div><span class="key">🧩</span><span><b>Positions:</b> all of them, just one (every play a WR, say), or any mix you tap.</span></div>
        <div><span class="key">🏈</span><span><b>Which players:</b> everyone, one team, one division, or rookies only.</span></div>
        <div><span class="key">∞</span><span><b>Unlimited:</b> one endless drive. Play until three strikes, or with no limit at all.</span></div>
        <div><span class="key">👥</span><span><b>Multiplayer:</b> a tug-of-war for two on one phone. Score touchdowns for as long as you like.</span></div>
@@ -1863,7 +1899,7 @@ function intro(nudge){
       <div class="rules">
         ${done
           ? `Daily Drive #${no} is done. Free play is open: <b>${SCORING[scoring].label}</b>${filterWords()?`, <b>${filterWords()}</b>`:""}, ${free}.
-             Change the clock, what you guess or which players in <b>⚙ Game settings</b> above.<br>
+             Change the clock, what you guess, positions or which players in <b>⚙ Game settings</b> above.<br>
              Next Daily Drive in <b class="cd"></b>.`
           : `<b>Daily Drive #${no}</b>: the same seven plays for everyone today, Full PPR scoring,
              25 seconds a play, one try.<br>
@@ -2505,8 +2541,8 @@ function paintScoring(){
 // one line on the closed dropdown, so the current setup is always visible
 function paintSetSum(){
   const m={standard:"STANDARD",speed:"SPEED",learning:"LEARNING"}[mode];
-  const who=rk()?"ROOKIES":tm()?teamLabel().toUpperCase():"ALL PLAYERS";
-  $("setSum").textContent=`${m} · ${scoring==="std"?"NO PPR":SCORING[scoring].label} · ${who}`;
+  const who=rk()?"ROOKIES":tm()?teamLabel().toUpperCase():pf().length?"":"ALL PLAYERS";
+  $("setSum").textContent=[m,scoring==="std"?"NO PPR":SCORING[scoring].label,who,pf().join("+")].filter(Boolean).join(" · ");
 }
 function setScoring(v){
   if(daily&&!over) return lockedNote();
@@ -2524,14 +2560,15 @@ const NORMAL={mode:"standard",scoring:"ppr"};
 $("setReset").onclick=()=>{
   if(daily&&!over) return lockedNote();
   endDaily();
-  mode=NORMAL.mode;scoring=NORMAL.scoring;team="";rookie=false;
-  try{localStorage.setItem("hm-mode",mode);localStorage.setItem("hm-scoring",scoring);
+  mode=NORMAL.mode;scoring=NORMAL.scoring;team="";rookie=false;posSel=[];
+  try{localStorage.setItem("hm-mode",mode);localStorage.setItem("hm-scoring",scoring);localStorage.setItem("hm-pos","");
     localStorage.setItem("hm-team","");localStorage.setItem("hm-rookie","0");}catch(e){}
   clearInterval(timer);
   buildPool();paintScoring();paintExtras();
   intro();
 };
 try{rookie=localStorage.getItem("hm-rookie")==="1";localStorage.removeItem("hm-hints");}catch(e){}
+try{posSel=(localStorage.getItem("hm-pos")||"").split(",").filter(p=>POS4.includes(p));}catch(e){}
 try{const t=localStorage.getItem("hm-team")||""; if(validTeam(t)){team=t;rookie=false;}}catch(e){}
 try{const v=localStorage.getItem("hm-scoring"); if(SCORING[v]) scoring=v;}catch(e){}
 buildPool();
@@ -3001,11 +3038,41 @@ function paintExtras(){
   const ts=$("teamSel");
   ts.value=prefs?"":team;
   ts.disabled=!!prefs||scoring==="pass";
+  paintPos();
   $("teamNote").textContent=prefs?"":scoring==="pass"?"Passing always uses every quarterback.":
     scoring==="rush"&&oneTeam()?"One team has too few runners for Rushing: pick a division, or every player is used.":
     tm()?`Every answer has to be ${oneTeam()?(/^[AEIOU]/.test(TEAM_NAMES[team])?"an ":"a ")+TEAM_NAMES[team]:"an "+teamLabel()} player.`:"";
   paintMode();
 }
+/* ---------- Positions chips: ALL, or one or more of QB RB WR TE ---------- */
+function paintPos(){
+  const av=posAvail(), cur=pf(), off=posSel.filter(p=>!av.includes(p));
+  document.querySelectorAll("#posChips button").forEach(b=>{
+    const p=b.dataset.p;
+    b.disabled=!!prefs||!av.length||(!!p&&!av.includes(p));
+    b.setAttribute("aria-pressed",String(!prefs&&av.length?(p?cur.includes(p):!cur.length):false));
+  });
+  const name=SCORING[scoring].label.replace(" YDS","").toLowerCase();
+  const gone=off.length&&av.length?` ${listWords(off,"and")} ${off.length>1?"aren't":"isn't"} used in ${name[0].toUpperCase()+name.slice(1)}.`:"";
+  $("posNote").textContent=prefs?"":!av.length?"Passing is always quarterbacks.":
+    cur.length===1?`Every play is a ${cur[0]}.`+gone:
+    cur.length>1?`Every play is a ${listWords(cur,"or")}, and two plays take ${cur.length===2?"either":"any of them"}.`+gone:
+    (gone?gone.trim().replace(/\.$/,`, so ${listWords(av.map(p=>p+"s"),"and")} are all in play.`):"Tap one position, or several, to play only those.");
+}
+$("posChips").onclick=e=>{
+  const b=e.target.closest("button"); if(!b||b.disabled) return;
+  if(daily&&!over) return lockedNote();
+  endDaily();
+  const p=b.dataset.p, av=posAvail();
+  let s=pf();
+  s=!p?[]:s.includes(p)?s.filter(x=>x!==p):POS4.filter(x=>x===p||s.includes(x));
+  if(s.length>=av.length) s=[];
+  posSel=s;
+  try{localStorage.setItem("hm-pos",posSel.join(","));}catch(err){}
+  clearInterval(timer);
+  paintExtras();
+  intro();
+};
 // team picker: everyone, the eight divisions, then the 32 teams
 $("teamSel").innerHTML=`<option value="">All teams</option><optgroup label="Divisions">`+
   Object.keys(DIVS).map(d=>`<option value="d:${d}">${d}</option>`).join("")+`</optgroup><optgroup label="Teams">`+
