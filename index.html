@@ -1937,7 +1937,7 @@ function intro(nudge){
   $("remLink").onclick=openRemind;
   if($("moveTipX")) $("moveTipX").onclick=()=>{try{localStorage.setItem("hm-move-tip","1");}catch(e){}intro();};
   paintSimple();paintCd();paintStreak();
-  (done?$("go"):$("dailyGo")).focus();
+  (done?$("go"):$("dailyGo")).focus({preventScroll:true});   // keep the page where it is (e.g. after a Game settings change)
 }
 
 /* ---------- pause ---------- */
