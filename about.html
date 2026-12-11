@@ -48,6 +48,16 @@
   .math{border-left:3px solid var(--gold);padding:8px 12px;margin:8px 0;background:rgba(127,127,127,.08)}
   .math div{padding-left:2ch;text-indent:-2ch}   /* a wrapped line sits under its first word */
   .math .eq{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+  /* "like I'm 5": the line of players, front to back */
+  .eli5{border:2px dashed var(--line);padding:12px 14px;margin:14px 0 4px}
+  .eli5 ol{padding-left:20px;margin-top:10px}
+  .eli5 ol+p{margin-top:10px}
+  .lineup{display:flex;height:14px;margin:12px 0 4px}
+  .lineup i{display:block}
+  .lineup .g{flex:40;background:#2e9e57}.lineup .m{flex:35;background:#d9a520}.lineup .b{flex:25;background:#c8432f}
+  .lineup-k{display:flex;font-size:11px;line-height:1.4;color:var(--dim)}
+  .lineup-k span{min-width:0}
+  .lineup-k .g{flex:40}.lineup-k .m{flex:35}.lineup-k .b{flex:25;text-align:right}
   @media(max-width:520px){body{font-size:13px}section{padding:14px 15px}}
 </style>
 </head>
@@ -98,6 +108,25 @@
     </div>
     <p>Yards are rounded to whole numbers. Example: if 10% of the players are closer (p = 0.1), you gain
       35 &times; 0.75<sup>2.5</sup> &asymp; 17 yards.</p>
+
+    <div class="eli5">
+      <h3 style="margin-top:0">THE SAME THING, LIKE YOU'RE 5</h3>
+      <p>Imagine every player who could answer standing in one long line. The player whose number is
+        closest to the target stands at the front, and the one who's furthest away stands at the back.
+        Your answer is somewhere in that line.</p>
+      <div class="lineup" aria-hidden="true"><i class="g"></i><i class="m"></i><i class="b"></i></div>
+      <div class="lineup-k" aria-hidden="true"><span class="g">front: gain</span><span class="m">middle: lose a little</span><span class="b">back: lose 10</span></div>
+      <ol>
+        <li><b>At the very front?</b> That's the best answer there is. You run 35 yards.</li>
+        <li><b>Near the front</b> (in the first 4 of every 10 players)? You still gain yards, and the closer you are
+          to the front, the more you get.</li>
+        <li><b>In the middle?</b> You lose a few yards, up to 10.</li>
+        <li><b>Near the back</b> (the last 1 of every 4 players)? You lose 10 yards.</li>
+        <li><b>The very last one in line?</b> That's a pick six: the ball goes all the way back to your goal line.</li>
+        <li><b>No answer before the clock runs out?</b> You lose 10 yards.</li>
+      </ol>
+      <p>So you don't have to be perfect. You just have to be closer than most players.</p>
+    </div>
     <p>The ball can't go back past your own goal line. Reach 100 yards for a touchdown; plays after that add bonus yards.
       <b>Pick six:</b> if no eligible player is further from the target than your answer, the ball goes back to your
       goal line and the drive ends.</p>
