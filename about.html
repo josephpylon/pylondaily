@@ -17,13 +17,24 @@
     if(!t) t=Date.now()<Date.parse("2027-01-01T05:00:00-05:00")?"christmas":"dark";
     if(t==="light"||t==="christmas") document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
     var m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=t==="light"?"#eef2f6":"#060f1c";
+    // the dyslexia font from the game's theme menu
+    var d=null; try{ d=localStorage.getItem("hm-dyslexic"); }catch(e){}
+    if(d==="on") document.documentElement.dataset.dyslexic="on"; else delete document.documentElement.dataset.dyslexic;
   }
   pdTheme();
   // a theme changed in the game in another tab shows here too
-  window.addEventListener("storage",function(e){ if(e.key==="hm-theme-pick"||e.key===null) pdTheme(); });
+  window.addEventListener("storage",function(e){ if(e.key==="hm-theme-pick"||e.key==="hm-dyslexic"||e.key===null) pdTheme(); });
 </script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
+  /* Dyslexia font (theme menu, hm-dyslexic): OpenDyslexic by Abbie Gonzalez, SIL Open Font License (fonts/OpenDyslexic-OFL.txt).
+     The browser only downloads it when the setting is on. */
+  @font-face{font-family:"OpenDyslexic";font-style:normal;font-weight:400;font-display:swap;size-adjust:88%;src:url(fonts/opendyslexic-latin-400-normal.woff2) format("woff2")}
+  @font-face{font-family:"OpenDyslexic";font-style:normal;font-weight:700;font-display:swap;size-adjust:88%;src:url(fonts/opendyslexic-latin-700-normal.woff2) format("woff2")}
+  :root[data-dyslexic] *{font-family:"OpenDyslexic",ui-monospace,"SF Mono",Menlo,Consolas,monospace!important}
+  /* OpenDyslexic is wide: drawn a little smaller (size-adjust) and with tighter letter spacing, so labels keep their size and fit */
+  :root[data-dyslexic] *{letter-spacing:.03em!important}
+
   :root{--bg:#060f1c;--surface:#0d1b2e;--line:#2a3e59;--paper:#e4e9ee;--chalk:#f0f4f8;--dim:#8494a6;--gold:#f5c542;--red:#c60c30}
   /* light matches the game's light mode: dark text, a darker gold for words and a bright gold for the NEW tag */
   :root[data-theme="light"]{--bg:#eef2f6;--surface:#fff;--line:#c5d0dc;--paper:#1b2735;--chalk:#0a1726;--dim:#4a5a6c;--gold:#8a5800;--gold-fill:#e0a100}
@@ -190,7 +201,9 @@
       extent the law allows, the maker of Pylon Daily isn't liable for any loss or damage from using the site.</p>
     <p><b>Other sites:</b> links to nflverse, Web3Forms and other sites are for reference; their own terms and privacy
       policies apply there.</p>
-    <p>&copy; 2026 Pylon Daily. Player stats from nflverse under CC BY 4.0.</p>
+    <p>&copy; 2026 Pylon Daily. Player stats from nflverse under CC BY 4.0. The dyslexia font is
+      <a href="https://opendyslexic.org" rel="noopener">OpenDyslexic</a> by Abbie Gonzalez, used under the
+      <a href="fonts/OpenDyslexic-OFL.txt">SIL Open Font License</a>.</p>
   </section>
 
   <div class="small">Last updated December 11, 2026 · <a href="./">Play today's drive</a></div>

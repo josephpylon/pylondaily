@@ -47,6 +47,7 @@
   barColor(t);
   try{ if(localStorage.getItem("hm-lights")==="off") document.documentElement.dataset.lights="off"; }catch(e){}
   try{ if(localStorage.getItem("hm-bold")==="on") document.documentElement.dataset.bold="on"; }catch(e){}
+  try{ if(localStorage.getItem("hm-dyslexic")==="on") document.documentElement.dataset.dyslexic="on"; }catch(e){}
   try{ var f=localStorage.getItem("hm-field"); if(f==="blue"||f==="red") document.documentElement.dataset.field=f; }catch(e){}
 </script>
 <style>
@@ -122,6 +123,15 @@
     --turf1:#a01722; --turf2:#b31d29; --ez1:#1d1d21; --ez2:#060607; --fborder:#7a1019;
   }
   body{transition:background .25s,color .25s}
+  /* Dyslexia font (theme menu, hm-dyslexic): OpenDyslexic by Abbie Gonzalez, SIL Open Font License (fonts/OpenDyslexic-OFL.txt).
+     The browser only downloads it when the setting is on. */
+  @font-face{font-family:"OpenDyslexic";font-style:normal;font-weight:400;font-display:swap;size-adjust:88%;src:url(fonts/opendyslexic-latin-400-normal.woff2) format("woff2")}
+  @font-face{font-family:"OpenDyslexic";font-style:normal;font-weight:700;font-display:swap;size-adjust:88%;src:url(fonts/opendyslexic-latin-700-normal.woff2) format("woff2")}
+  :root[data-dyslexic] *{font-family:"OpenDyslexic",ui-monospace,"SF Mono",Menlo,Consolas,monospace!important}
+  /* OpenDyslexic is wide: drawn a little smaller (size-adjust) and with tighter letter spacing, so labels keep their size and fit */
+  :root[data-dyslexic] *{letter-spacing:.03em!important}
+  :root[data-dyslexic] .ez span,:root[data-dyslexic] .tez{font-size:7px;letter-spacing:0!important}   /* END ZONE fits the short side of the field */
+  :root[data-dyslexic] .dist .b>span{width:auto;min-width:58px;white-space:nowrap}                   /* "TD IN 3" on one line */
   /* Bold text (theme menu): every word bold, and the grey secondary text brighter, for easier reading */
   :root[data-bold] *{font-weight:700!important}
   :root[data-bold]{--dim:#b3c0ce;--faint:#8d9cb0;--pooltext:#c4d2e0}
@@ -666,6 +676,7 @@
       <label class="lightsopt"><input type="checkbox" id="lightsT" checked> STRING LIGHTS</label>
       <label class="lightsopt always"><input type="checkbox" id="soundT" checked> SOUND</label>
       <label class="lightsopt always"><input type="checkbox" id="boldT"> BOLD TEXT</label>
+      <label class="lightsopt always"><input type="checkbox" id="dysT"> DYSLEXIA FONT</label>
     </div>
   </div>
 </div>
@@ -1448,7 +1459,7 @@ const TUT=[
        <div><span class="key">🔥</span><span><b>Streak:</b> how many days in a row you've finished the Daily. Miss a day and it starts again.</span></div>
        <div><span class="key">?</span><span><b>How to play:</b> opens this guide again any time.</span></div>
        <div><span class="key"><i class="sw" style="background:#1f6b33"></i></span><span><b>Field color:</b> green, blue or red turf.</span></div>
-       <div><span class="key">☾</span><span><b>Theme:</b> Christmas (for the holidays), dark or light. The same menu turns <b>sound</b> on or off, switches on <b>bold text</b> for easier reading, and controls string lights in Christmas.</span></div>
+       <div><span class="key">☾</span><span><b>Theme:</b> Christmas (for the holidays), dark or light. The same menu turns <b>sound</b> on or off, switches on <b>bold text</b> or a <b>dyslexia font</b> for easier reading, and controls string lights in Christmas.</span></div>
      </div>`},
   {t:"ONE DAILY DRIVE",b:`<p>Every day at 5 a.m. Eastern there's one <b>Daily Drive</b>: the same seven plays for everyone, Full PPR scoring, 25 seconds a play, one try.
       Saturdays are one position only and Sundays are 🐣 Rookie Sunday.</p>
@@ -2684,7 +2695,12 @@ const SFX={
   ach(){[784,988,1175,1568].forEach((f,i)=>tone(f,i*.07,.32,"sine",.08));}
 };
 function sfx(name,arg){if(!soundOn) return; try{SFX[name](arg);}catch(e){}}
-function paintSound(){$("soundT").checked=soundOn;$("boldT").checked=document.documentElement.dataset.bold==="on";}
+function paintSound(){$("soundT").checked=soundOn;$("boldT").checked=document.documentElement.dataset.bold==="on";
+  $("dysT").checked=document.documentElement.dataset.dyslexic==="on";}
+$("dysT").onchange=e=>{
+  if(e.target.checked) document.documentElement.dataset.dyslexic="on"; else delete document.documentElement.dataset.dyslexic;
+  try{localStorage.setItem("hm-dyslexic",e.target.checked?"on":"off");}catch(err){}
+};
 $("boldT").onchange=e=>{
   if(e.target.checked) document.documentElement.dataset.bold="on"; else delete document.documentElement.dataset.bold;
   try{localStorage.setItem("hm-bold",e.target.checked?"on":"off");}catch(err){}
