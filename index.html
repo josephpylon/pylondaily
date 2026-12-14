@@ -924,6 +924,7 @@ const SPECIAL_DAYS={
 // Saturdays deal all seven plays at one position, rotating WR, RB, QB, TE week by week;
 // Sundays are Rookie Sunday, 2026 rookies only. A date in SPECIAL_DAYS (a holiday) wins over these.
 const THEMES_FROM="2026-12-12";   // a Saturday
+const EASY_FROM="2026-12-20";   // Rookie Sundays from this date use the gentler scoring (see gainFor)
 const SAT_ORDER=["WR","RB","QB","TE"];
 const POS_WORDS={QB:"quarterbacks",RB:"running backs",WR:"wide receivers",TE:"tight ends"};
 function weeklyTheme(d){
@@ -934,8 +935,11 @@ function weeklyTheme(d){
     return {name:pos+" SATURDAY",title:pos+" Saturday",emoji:"🎯",slot:pos,weekly:true,
       hint:`All seven plays are ${POS_WORDS[pos]}`,blurb:`is all ${POS_WORDS[pos]}: seven ${pos} plays`};
   }
-  if(wd===1) return {name:"ROOKIE SUNDAY",title:"Rookie Sunday",emoji:"🐣",rookies:true,weekly:true,
-    hint:"2026 rookies only",blurb:"only uses 2026 rookies"};
+  if(wd===1) return d>=EASY_FROM
+    ? {name:"ROOKIE SUNDAY",title:"Rookie Sunday",emoji:"🐣",rookies:true,weekly:true,
+       hint:"2026 rookies only · no lost yards today",blurb:"only uses 2026 rookies, with friendlier scoring: no lost yards"}
+    : {name:"ROOKIE SUNDAY",title:"Rookie Sunday",emoji:"🐣",rookies:true,weekly:true,
+       hint:"2026 rookies only",blurb:"only uses 2026 rookies"};
   return null;
 }
 let special=null;   // the special Daily in force right now (only while a Daily or its replay is on screen)
@@ -1018,15 +1022,22 @@ const EXTRAS=["broke a tackle","stiff-arm","spun out of it","extra effort","seco
 //   0.4 <= p < 0.75                   -> slides from 0 down to -10
 //   bottom 25% (p >= 0.75)            -> -10
 const SAFE=0.4, CURVE_K=2.5;   // was 5: good-but-not-perfect answers now earn real yards
+// Rookie Sundays from Dec 20, 2026 score gentler (owner: "make rookie sunday wayyy easier"): the top 75% of answers gain
+// (a straight line from +35 down to 0), the bottom 25% get no gain, and there are no lost yards and no pick six.
+// Decided by the Daily's date, so every device scores the same; Dec 13 and its replays keep the normal rules.
+const easyDay=d=>{const th=d&&!SPECIAL_DAYS[d]?weeklyTheme(d):null;return !!(th&&th.rookies&&d>=EASY_FROM);};
+const easyScoring=()=>!!(daily&&easyDay(daily.date));
 function gainFor(pick){
   const pool=allowed.flatMap(pos=>POOL[pos]).filter(x=>!used.has(x[0])||x[0]===pick[0]);
   const d=Math.abs(pick[2]-target);
   const closer=pool.filter(x=>Math.abs(x[2]-target)<d-1e-9).length;
   const pct=closer/pool.length;
   // pick six: nobody eligible is further from the number than this answer
-  const worst=pool.length>1&&!pool.some(x=>Math.abs(x[2]-target)>d+1e-9);
+  const easy=easyScoring();
+  const worst=!easy&&pool.length>1&&!pool.some(x=>Math.abs(x[2]-target)>d+1e-9);
   let g;
   if(closer===0) g=35;
+  else if(easy) g=pct<0.75?Math.round(35*(1-pct/0.75)):0;
   else if(pct>=0.75) g=-10;
   else if(pct<SAFE) g=Math.round(35*Math.pow(1-pct/SAFE,CURVE_K));
   else g=Math.round(-10*(pct-SAFE)/(0.75-SAFE));
@@ -1365,7 +1376,7 @@ function startDaily(){
   // a play left on screen when the page was closed counts as no answer
   if(!dstate.done&&dstate.shown>dstate.plays.length&&dstate.plays.length<PLAYS){
     const pl=daily.plan[dstate.plays.length];
-    dstate.plays.push({slot:pl.slot,target:pl.target,name:null,avg:null,diff:null,pct:null,best:false,gain:-10,tier:"DELAY OF GAME"});
+    dstate.plays.push({slot:pl.slot,target:pl.target,name:null,avg:null,diff:null,pct:null,best:false,gain:easyScoring()?0:-10,tier:"DELAY OF GAME"});
   }
   for(const r of dstate.plays){
     play++;dYds+=r.gain;applyGain(r.gain,r.six);
@@ -2189,6 +2200,7 @@ function nudge(msg){
 
 function timeout(){
   if(over) return;
+  if(easyScoring()) return showResult(null,0,"DELAY OF GAME","The clock beat you, but no lost yards on Rookie Sunday.");
   showResult(null,-10,"DELAY OF GAME","The clock beat you. Loss of 10.");
 }
 
