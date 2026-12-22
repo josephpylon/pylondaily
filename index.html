@@ -2070,6 +2070,19 @@ const ALIAS_RAW={
   "lj8":"Lamar Jackson","lamar":"Lamar Jackson","jd5":"Jayden Daniels","jayden":"Jayden Daniels",
   "tlaw":"Trevor Lawrence","t law":"Trevor Lawrence","herbie":"Justin Herbert","mr irrelevant":"Brock Purdy",
   "cj stroud":"C.J. Stroud","jj mccarthy":"J.J. McCarthy","burrow":"Joe Burrow","purdy":"Brock Purdy","maye":"Drake Maye",
+  // added Dec 22 (sources: Yardbarker's AFC/NFC QB nickname lists, ClutchPoints, ESPN, On3; "Joe Cool" left out: Burrow and Flacco share it)
+  "bazooka joe":"Joe Milton III","mr rocket":"Joe Milton III","joe milton":"Joe Milton III",
+  "joe shiesty":"Joe Burrow","joey franchise":"Joe Burrow","jackpot joey":"Joe Burrow",
+  "winter soldier":"Josh Allen","the winter soldier":"Josh Allen","soldier fields":"Justin Fields",
+  "draco":"Drake Maye","drizzy":"Drake Maye","action jackson":"Lamar Jackson",
+  "a rod":"Aaron Rodgers","a-rod":"Aaron Rodgers","sunshine":"Trevor Lawrence","danny dimes":"Daniel Jones",
+  "cool breeze":"C.J. Stroud","c boogie":"Cam Ward","c-boogie":"Cam Ward",
+  "patomic bomb":"Patrick Mahomes","grim reaper":"Patrick Mahomes","the grim reaper":"Patrick Mahomes",
+  "smooth operator":"Jayden Daniels","young smooth":"Jayden Daniels","jalen two shoes":"Jalen Hurts",
+  "the fortress":"Dak Prescott","mr perfect":"Jared Goff","sticks":"Jordan Love","mr worldwide":"Jordan Love",
+  "superman":"Caleb Williams","iceman":"Caleb Williams","the iceman":"Caleb Williams","moxie":"Baker Mayfield",
+  "carolina reaper":"Bryce Young","shuck":"Tyler Shough","sammy dimes":"Sam Darnold","k1":"Kyler Murray",
+  "mr no look":"Matthew Stafford","mr no-look":"Matthew Stafford","mr long handoffs":"Matthew Stafford",
   // running backs
   "cmc":"Christian McCaffrey","kw3":"Kenneth Walker III","k walker":"Kenneth Walker III",
   "jt":"Jonathan Taylor","king henry":"Derrick Henry","sb26":"Saquon Barkley","saquon":"Saquon Barkley",
@@ -2088,7 +2101,8 @@ const ALIAS_RAW={
   "flowers":"Zay Flowers",
   // tight ends
   "hock":"T.J. Hockenson","tj hockenson":"T.J. Hockenson","bowers":"Brock Bowers","mcbride":"Trey McBride",
-  "kelce":"Travis Kelce","kittle":"George Kittle","laporta":"Sam LaPorta"
+  "kelce":"Travis Kelce","kittle":"George Kittle","laporta":"Sam LaPorta",
+  "big yeti":"Travis Kelce","yeti":"Travis Kelce","scary terry":"Terry McLaurin"
 };
 const ALIAS={};
 for(const k in ALIAS_RAW) ALIAS[norm(k)]=ALIAS_RAW[k];
@@ -2416,8 +2430,10 @@ function paintBoard(){
 
 function drawPool(){
   const el=$("pool");el.innerHTML="";
+  // a one-position Daily (e.g. WR Saturday) or the Positions setting: list only the positions that can be played
+  const only=special&&special.slot?[special.slot]:pf().length?pf():null;
   for(const pos in POOL){
-    if(!POOL[pos].length) continue;
+    if(!POOL[pos].length||(only&&!only.includes(pos))) continue;
     const h=document.createElement("h4");h.textContent=pos+(isRec()?" · "+SCORING[scoring].word.toUpperCase():"");el.appendChild(h);
     [...POOL[pos]].sort((a,b)=>a[0].localeCompare(b[0])).forEach(p=>{
       const d=document.createElement("div");
