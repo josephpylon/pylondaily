@@ -1992,13 +1992,14 @@ function resume(){
 // eligible, unused players that match what has been typed; listed A–Z so order gives nothing away
 function suggest(raw){
   const q=norm(raw); if(!q) return [];
-  const aliasName=ALIAS[q]?norm(ALIAS[q]):null;
+  const aliasNames=ALIAS[q]?[].concat(ALIAS[q]).map(norm):[];   // in order: the first is the usual pick
   const out=[];
   for(const pos of allowed) for(const p of POOL[pos]){
     if(used.has(p[0])) continue;
     const n=norm(p[0]), parts=n.split(" ");
     let s=-9;
-    if(n===aliasName) s=-0.5;           // a typed nickname puts its player on top
+    const ai=aliasNames.indexOf(n);
+    if(ai>=0) s=-0.9+ai*0.1;            // a typed nickname puts its player(s) on top, in the nickname's order
     else if(n.startsWith(q)) s=0;
     else if(parts.some(w=>w.startsWith(q))) s=1;
     else if(n.includes(q)) s=2;
@@ -2070,7 +2071,9 @@ const ALIAS_RAW={
   "lj8":"Lamar Jackson","lamar":"Lamar Jackson","jd5":"Jayden Daniels","jayden":"Jayden Daniels",
   "tlaw":"Trevor Lawrence","t law":"Trevor Lawrence","herbie":"Justin Herbert","mr irrelevant":"Brock Purdy",
   "cj stroud":"C.J. Stroud","jj mccarthy":"J.J. McCarthy","burrow":"Joe Burrow","purdy":"Brock Purdy","maye":"Drake Maye",
-  // added Dec 22 (sources: Yardbarker's AFC/NFC QB nickname lists, ClutchPoints, ESPN, On3; "Joe Cool" left out: Burrow and Flacco share it)
+  // added Dec 22 (sources: Yardbarker's AFC/NFC QB nickname lists, ClutchPoints, ESPN, On3)
+  // a nickname can name several players, best first: "joe cool" offers Burrow, then Flacco (both go by it)
+  "joe cool":["Joe Burrow","Joe Flacco"],"arod":"Aaron Rodgers",
   "bazooka joe":"Joe Milton III","mr rocket":"Joe Milton III","joe milton":"Joe Milton III",
   "joe shiesty":"Joe Burrow","joey franchise":"Joe Burrow","jackpot joey":"Joe Burrow",
   "winter soldier":"Josh Allen","the winter soldier":"Josh Allen","soldier fields":"Justin Fields",
@@ -2146,7 +2149,9 @@ function find(raw,src){
   const inPos=hits.filter(h=>allowed.includes(h.pos));
   if(inPos.length===1) return inPos[0];
 
-  const nick=ALIAS[q]?exact(norm(ALIAS[q])):null;
+  // a nickname shared by several players: the first one still available for this play, else the first at all
+  const nicks=ALIAS[q]?[].concat(ALIAS[q]).map(x=>exact(norm(x))).filter(Boolean):[];
+  const nick=nicks.find(x=>allowed.includes(x.pos)&&!used.has(x.p[0]))||nicks[0]||null;
   if(nick&&allowed.includes(nick.pos)) return {...nick,how:"alias"};
   if(hits.length===1) return hits[0];
   if(nick) return {...nick,how:"alias"};
