@@ -1764,6 +1764,7 @@ function paintAcct(){
       <div class="row">
         <button class="ghost small" id="devDaily">↺ RESET TODAY'S DAILY</button>
         <button class="ghost small" id="devFresh">START FRESH (NEW PLAYER)</button>
+        <button class="ghost small" id="devXmas">PREVIEW CHRISTMAS NOTE</button>
       </div>
       <div class="savehint">Reset today's Daily lets you play it again for real. Start fresh wipes everything this game
         saved on this device (profiles, stats, settings, the tutorial) and reloads, so it opens like a first visit.</div>`;
@@ -1833,6 +1834,7 @@ $("acct").addEventListener("click",e=>{
     if(t.dataset.sure) return devResetDaily();
     t.dataset.sure="1";t.textContent="TAP AGAIN TO RESET";return;
   }
+  if(t.id==="devXmas"&&isDev()){closeAcct();return showXmas();}   // doesn't mark the note as seen
   if(t.id==="devFresh"){
     if(t.dataset.sure) return devStartFresh();
     t.dataset.sure="1";t.textContent="TAP AGAIN: WIPES EVERYTHING";return;
@@ -2985,23 +2987,34 @@ const closeApp=()=>$("appM").classList.remove("open");
    Never on top of a play or another window: it is tried on load, on the start screen and when a drive ends. */
 function xmasToday(){const d=new Date();return d.getMonth()===11&&d.getDate()===25;}   // declarations, so intro() can call them during load
 function xmasKey(){return "hm-xmas-"+new Date().getFullYear();}
+/* XMAS_NOTE is what players see. XMAS_JOE is Joe's own wording, shown only to the owner sign-in until he approves it
+   (to release it: use XMAS_JOE for everyone in showXmas). */
+const XMAS_NOTE=`        <p>Thank you for playing Pylon Daily. Whether this is your first drive or you've been here since Daily #1, it means a
+          lot to me that you spend a few minutes of your day with my game.</p>
+        <p>I hope today is full of family, good food and great football. Merry Christmas, and happy holidays!</p>`;
+const XMAS_JOE=`        <p>Creating this game was a fan project idea I had for a little while, then around 50 days ago I decided to put
+          everything I had into making it become a reality.</p>
+        <p>Regardless of how many touchdowns you may have scored, rounds played, or yards lost, thank you so much for being a
+          part of this game. Seeing how active this game has been has been thrilling for me, thank you for being a part of that.</p>
+        <p>Merry Christmas and happy holidays!</p>`;
+function showXmas(){
+  $("xmasCard").innerHTML=`<button class="ghost x" id="xmasX" aria-label="Close">✕</button>
+    <div class="tree" aria-hidden="true">🎄</div>
+    <h2>MERRY CHRISTMAS</h2>
+    <div class="tbody">
+${isDev()?XMAS_JOE:XMAS_NOTE}
+      <p class="sig">From the creator of Pylon Daily</p>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:6px"><button id="xmasOk">MERRY CHRISTMAS ▸</button></div>`;
+  $("xmasM").classList.add("open");$("xmasOk").focus({preventScroll:true});
+}
 function maybeXmas(){
   if(!xmasToday()) return;
   try{if(localStorage.getItem(xmasKey())==="1") return;}catch(e){return;}
   setTimeout(()=>{
     if(!xmasToday()||live||document.querySelector(".modal.open")||(daily&&!over)) return;
     try{if(localStorage.getItem(xmasKey())==="1") return;localStorage.setItem(xmasKey(),"1");}catch(e){return;}
-    $("xmasCard").innerHTML=`<button class="ghost x" id="xmasX" aria-label="Close">✕</button>
-      <div class="tree" aria-hidden="true">🎄</div>
-      <h2>MERRY CHRISTMAS</h2>
-      <div class="tbody">
-        <p>Thank you for playing Pylon Daily. Whether this is your first drive or you've been here since Daily #1, it means a
-          lot to me that you spend a few minutes of your day with my game.</p>
-        <p>I hope today is full of family, good food and great football. Merry Christmas, and happy holidays!</p>
-        <p class="sig">From the creator of Pylon Daily</p>
-      </div>
-      <div class="row" style="justify-content:center;margin-top:6px"><button id="xmasOk">MERRY CHRISTMAS ▸</button></div>`;
-    $("xmasM").classList.add("open");$("xmasOk").focus({preventScroll:true});
+    showXmas();
   },500);
 }
 const closeXmas=()=>$("xmasM").classList.remove("open");
