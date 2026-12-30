@@ -10,11 +10,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
-  // Same theme as the game (index.html): the theme picked from the game's menu (hm-theme-pick), or, if none was
-  // picked, Christmas until New Year's Day 2027 and dark after that. Keep this in step with the head script there.
+  // Same theme as the game (index.html): the theme picked from the game's menu (hm-theme-pick), or dark if none was
+  // picked. Keep this in step with the head script there.
   function pdTheme(){
     var t=null; try{ t=localStorage.getItem("hm-theme-pick"); }catch(e){}
-    if(!t) t=Date.now()<Date.parse("2027-01-01T05:00:00-05:00")?"christmas":"dark";
+    if(!t) t="dark";
     if(t==="light"||t==="christmas") document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
     var m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=t==="light"?"#eef2f6":"#060f1c";
     // the dyslexia font from the game's theme menu

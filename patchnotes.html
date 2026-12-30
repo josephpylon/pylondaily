@@ -10,11 +10,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
-  // Same theme as the game (index.html): the theme picked from the game's menu (hm-theme-pick), or, if none was
-  // picked, Christmas until New Year's Day 2027 and dark after that. Keep this in step with the head script there.
+  // Same theme as the game (index.html): the theme picked from the game's menu (hm-theme-pick), or dark if none was
+  // picked. Keep this in step with the head script there.
   function pdTheme(){
     var t=null; try{ t=localStorage.getItem("hm-theme-pick"); }catch(e){}
-    if(!t) t=Date.now()<Date.parse("2027-01-01T05:00:00-05:00")?"christmas":"dark";
+    if(!t) t="dark";
     if(t==="light"||t==="christmas") document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
     var m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=t==="light"?"#eef2f6":"#060f1c";
     // the dyslexia font from the game's theme menu
@@ -67,8 +67,19 @@
   <div class="tag">PATCH NOTES · NEWEST FIRST</div>
 
   <section>
+    <div class="date">DECEMBER 29, 2026</div>
+    <h2>BACK TO DARK MODE<span class="new">NEW</span></h2>
+    <ul>
+      <li><b>Dark is the default theme again.</b> The holidays are winding down, so the game opens in dark mode unless you've
+        picked a theme yourself.</li>
+      <li><b>Your pick stays put.</b> If you chose light or Christmas from the ☾ menu, nothing changes. Christmas is still in the
+        menu if you want to keep the snow.</li>
+    </ul>
+  </section>
+
+  <section>
     <div class="date">DECEMBER 24, 2026</div>
-    <h2>MERRY CHRISTMAS EVE<span class="new">NEW</span></h2>
+    <h2>MERRY CHRISTMAS EVE</h2>
     <ul>
       <li><b>Merry Christmas Eve!</b> Thank you for spending a few minutes of it here.</li>
       <li><b>A note in my own words.</b> I rewrote the Christmas note from the creator myself. Open the game on

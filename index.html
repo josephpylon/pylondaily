@@ -33,11 +33,11 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Pylon Daily","url":"https://pylondaily.com/","description":"A free daily fantasy football guessing game: name the NFL player closest to a target fantasy points per game and drive 100 yards in 7 plays.","genre":["Sports","Trivia","Puzzle"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <script>
   // dark by default; remember a switch to light on this device
-  // Christmas is the default theme for the holiday season (until New Year's Day 2027) for anyone who hasn't picked a
-  // theme from the menu; a pick (hm-theme-pick) is remembered on this device.
+  // Dark is the default theme for anyone who hasn't picked one from the menu; a pick (hm-theme-pick), Christmas
+  // included, is remembered on this device.
   // patchnotes.html and about.html repeat this rule in their own head script (pdTheme): change them together.
   var t=null; try{ t=localStorage.getItem("hm-theme-pick"); }catch(e){}
-  if(!t) t=Date.now()<Date.parse("2027-01-01T05:00:00-05:00")?"christmas":"dark";
+  if(!t) t="dark";
   if(t==="light"||t==="christmas") document.documentElement.dataset.theme=t;
   // the phone's browser bar (and the iPhone app's status bar) follows light mode; dark and Christmas keep navy
   function barColor(t){
@@ -1543,7 +1543,7 @@ const TUT=[
        <div><span class="key">🔥</span><span><b>Streak:</b> how many days in a row you've finished the Daily. Miss a day and it starts again.</span></div>
        <div><span class="key">?</span><span><b>How to play:</b> opens this guide again any time.</span></div>
        <div><span class="key"><i class="sw" style="background:#1f6b33"></i></span><span><b>Field color:</b> green, blue or red turf.</span></div>
-       <div><span class="key">☾</span><span><b>Theme:</b> Christmas (for the holidays), dark or light. The same menu turns <b>sound</b> on or off, switches on <b>bold text</b> or a <b>dyslexia font</b> for easier reading, and controls string lights in Christmas.</span></div>
+       <div><span class="key">☾</span><span><b>Theme:</b> dark, light or Christmas. The same menu turns <b>sound</b> on or off, switches on <b>bold text</b> or a <b>dyslexia font</b> for easier reading, and controls string lights in Christmas.</span></div>
      </div>`},
   {t:"ONE DAILY DRIVE",b:`<p>Every day at 5 a.m. Eastern there's one <b>Daily Drive</b>: the same seven plays for everyone, Full PPR scoring, 25 seconds a play, one try.
       Saturdays are one position only and Sundays are 🐣 Rookie Sunday.</p>
