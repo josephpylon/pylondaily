@@ -33,11 +33,16 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Pylon Daily","url":"https://pylondaily.com/","description":"A free daily fantasy football guessing game: name the NFL player closest to a target fantasy points per game and drive 100 yards in 7 plays.","genre":["Sports","Trivia","Puzzle"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <script>
   // dark by default; remember a switch to light on this device
-  // Dark is the default theme for anyone who hasn't picked one from the menu; a pick (hm-theme-pick), Christmas
-  // included, is remembered on this device.
+  // Dark is the default theme for anyone who hasn't picked one from the menu; a pick (hm-theme-pick) is remembered
+  // on this device.
+  // Christmas mode (theme, snow, string lights) is hidden since Dec 30, 2026, with all its code kept. To bring it back
+  // exactly as it was, set XMAS_ON to true here and in patchnotes.html and about.html. While it's false, a saved
+  // Christmas pick shows as dark but stays saved, so it returns with the switch.
+  var XMAS_ON=false;
   // patchnotes.html and about.html repeat this rule in their own head script (pdTheme): change them together.
   var t=null; try{ t=localStorage.getItem("hm-theme-pick"); }catch(e){}
-  if(!t) t="dark";
+  if(!t||(t==="christmas"&&!XMAS_ON)) t="dark";
+  if(XMAS_ON) document.documentElement.dataset.xmas="on";
   if(t==="light"||t==="christmas") document.documentElement.dataset.theme=t;
   // the phone's browser bar (and the iPhone app's status bar) follows light mode; dark and Christmas keep navy
   function barColor(t){
@@ -89,6 +94,7 @@
     --gold:#f2c14e; --on-gold:#3a1b00; --cool:#d8323a; --on-cool:#ffffff;
     --hot:#ff8273; --silver:#d5e4cf; --on-silver:#0a2618;
   }
+  :root:not([data-xmas]) #tmenu [data-t="christmas"]{display:none}   /* hidden while XMAS_ON is false */
   /* snow drifts over the page but never blocks a click; menus and dialogs sit above it */
   #snow{position:fixed;inset:0;pointer-events:none;z-index:45;display:none}
   .lights{position:absolute;top:0;left:0;right:0;height:16px;display:none;justify-content:space-around;
@@ -1543,7 +1549,7 @@ const TUT=[
        <div><span class="key">🔥</span><span><b>Streak:</b> how many days in a row you've finished the Daily. Miss a day and it starts again.</span></div>
        <div><span class="key">?</span><span><b>How to play:</b> opens this guide again any time.</span></div>
        <div><span class="key"><i class="sw" style="background:#1f6b33"></i></span><span><b>Field color:</b> green, blue or red turf.</span></div>
-       <div><span class="key">☾</span><span><b>Theme:</b> dark, light or Christmas. The same menu turns <b>sound</b> on or off, switches on <b>bold text</b> or a <b>dyslexia font</b> for easier reading, and controls string lights in Christmas.</span></div>
+       <div><span class="key">☾</span><span><b>Theme:</b> ${XMAS_ON?"dark, light or Christmas":"dark or light"}. The same menu turns <b>sound</b> on or off${XMAS_ON?",":" and"} switches on <b>bold text</b> or a <b>dyslexia font</b> for easier reading${XMAS_ON?", and controls string lights in Christmas":""}.</span></div>
      </div>`},
   {t:"ONE DAILY DRIVE",b:`<p>Every day at 5 a.m. Eastern there's one <b>Daily Drive</b>: the same seven plays for everyone, Full PPR scoring, 25 seconds a play, one try.
       Saturdays are one position only and Sundays are 🐣 Rookie Sunday.</p>
@@ -2457,7 +2463,7 @@ const themeLabel=t=>{const [i,...w]=THEMES[t].split(" ");return `${i} <span clas
 const theme=()=>document.documentElement.dataset.theme||"dark";
 const isLight=()=>theme()==="light";
 function setTheme(t,picked){
-  if(!THEMES[t]) t="dark";
+  if(!THEMES[t]||(t==="christmas"&&!XMAS_ON)) t="dark";
   if(t==="dark") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme=t;
   $("themeBtn").innerHTML=themeLabel(t);

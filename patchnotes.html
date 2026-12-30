@@ -11,10 +11,11 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
   // Same theme as the game (index.html): the theme picked from the game's menu (hm-theme-pick), or dark if none was
-  // picked. Keep this in step with the head script there.
+  // picked. Keep this in step with the head script there, XMAS_ON included (false = Christmas mode hidden).
+  var XMAS_ON=false;
   function pdTheme(){
     var t=null; try{ t=localStorage.getItem("hm-theme-pick"); }catch(e){}
-    if(!t) t="dark";
+    if(!t||(t==="christmas"&&!XMAS_ON)) t="dark";
     if(t==="light"||t==="christmas") document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
     var m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=t==="light"?"#eef2f6":"#060f1c";
     // the dyslexia font from the game's theme menu
@@ -67,8 +68,17 @@
   <div class="tag">PATCH NOTES · NEWEST FIRST</div>
 
   <section>
+    <div class="date">DECEMBER 30, 2026</div>
+    <h2>CHRISTMAS IS PACKED AWAY<span class="new">NEW</span></h2>
+    <ul>
+      <li><b>The Christmas theme is off for the season.</b> The snow and string lights are gone from the ☾ menu, and anyone who
+        was using them now sees dark mode. Light mode is still there if you prefer it.</li>
+    </ul>
+  </section>
+
+  <section>
     <div class="date">DECEMBER 29, 2026</div>
-    <h2>BACK TO DARK MODE<span class="new">NEW</span></h2>
+    <h2>BACK TO DARK MODE</h2>
     <ul>
       <li><b>Dark is the default theme again.</b> The holidays are winding down, so the game opens in dark mode unless you've
         picked a theme yourself.</li>
