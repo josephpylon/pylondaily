@@ -32,21 +32,22 @@
 <meta name="twitter:image" content="https://pylondaily.com/og.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Pylon Daily","url":"https://pylondaily.com/","description":"A free daily fantasy football guessing game: name the NFL player closest to a target fantasy points per game and drive 100 yards in 7 plays.","genre":["Sports","Trivia","Puzzle"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <script>
-  // dark by default; remember a switch to light on this device
   // Dark is the default theme for anyone who hasn't picked one from the menu; a pick (hm-theme-pick) is remembered
-  // on this device.
+  // on this device. For New Year's the default is fireworks until NY_END (January 2, 2027, 5 a.m. Eastern), then dark
+  // again by itself. Fireworks stays in the menu after that.
+  var NY_END=Date.UTC(2027,0,2,10);
   // Christmas mode (theme, snow, string lights) is hidden since Dec 30, 2026, with all its code kept. To bring it back
   // exactly as it was, set XMAS_ON to true here and in patchnotes.html and about.html. While it's false, a saved
-  // Christmas pick shows as dark but stays saved, so it returns with the switch.
+  // Christmas pick shows the default theme but stays saved, so it returns with the switch.
   var XMAS_ON=false;
   // patchnotes.html and about.html repeat this rule in their own head script (pdTheme): change them together.
   var t=null; try{ t=localStorage.getItem("hm-theme-pick"); }catch(e){}
-  if(!t||(t==="christmas"&&!XMAS_ON)) t="dark";
+  if(!t||(t==="christmas"&&!XMAS_ON)) t=Date.now()<NY_END?"fireworks":"dark";
   if(XMAS_ON) document.documentElement.dataset.xmas="on";
-  if(t==="light"||t==="christmas") document.documentElement.dataset.theme=t;
+  if(t==="light"||t==="christmas"||t==="fireworks") document.documentElement.dataset.theme=t;
   // the phone's browser bar (and the iPhone app's status bar) follows light mode; dark and Christmas keep navy
   function barColor(t){
-    var m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=t==="light"?"#eef2f6":"#060f1c";
+    var m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=t==="light"?"#eef2f6":t==="fireworks"?"#0a0820":"#060f1c";
     var a=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if(a) a.content=t==="light"?"default":"black";
   }
   barColor(t);
@@ -117,6 +118,23 @@
   .lightsopt.always{display:flex}
   @media (prefers-reduced-motion: reduce){.lights i{animation:none}}
   .wrap{position:relative;z-index:1}
+  /* Fireworks (New Year's 2027): midnight purple page, gold accents, a 2027 line in the header */
+  :root[data-theme="fireworks"]{
+    --bg:#0a0820; --surface:#14112f; --surface2:#0e0b26; --input:#0a0820;
+    --line:#3a3468; --line2:#554c94; --track:#252050; --hover:#2a2458;
+    --paper:#ebe8f7; --chalk:#fbf9ff; --dim:#a59fc4; --faint:#817aa6;
+    --pooltext:#b9b3d6; --poolused:#5c5684;
+    --gold:#ffd166; --on-gold:#1f1503; --cool:#7cc4ff; --on-cool:#06182b;
+    --hot:#ff7a8a; --silver:#cdc8e6; --on-silver:#14112f;
+  }
+  :root[data-theme="fireworks"] h1{text-shadow:2px 2px 0 #c9308a,4px 4px 0 #3b2a8c}
+  .ny27{display:none;font-size:11px;letter-spacing:.2em;color:var(--dim);margin-top:8px;white-space:nowrap}
+  .ny27 b{font-size:24px;letter-spacing:.12em;color:var(--gold);vertical-align:-4px;margin-left:.3em;text-shadow:0 0 14px rgba(255,209,102,.55)}
+  :root[data-theme="fireworks"] .ny27{display:block}
+  /* the fireworks never block a click and stay under the menus and dialogs; during a drive they go behind the game */
+  #fw{position:fixed;inset:0;pointer-events:none;z-index:15;display:none;opacity:.8}
+  body.indrive #fw{z-index:0}
+  @media (max-width:600px){body.indrive .ny27{display:none}}
   :root[data-theme="christmas"] h1{text-shadow:2px 2px 0 #c8102e,4px 4px 0 #0f5c33}
   /* field colours: plain green by default, blue and red turf as alternates */
   :root{
@@ -697,6 +715,7 @@
 </head>
 <body>
 <canvas id="snow"></canvas>
+<canvas id="fw" aria-hidden="true"></canvas>
 <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <canvas id="confetti"></canvas>
 <div class="leftbar">
@@ -719,6 +738,7 @@
     <div class="fmenu" id="tmenu">
       <button data-t="dark">☾ DARK</button>
       <button data-t="light">☀ LIGHT</button>
+      <button data-t="fireworks">✦ FIREWORKS</button>
       <button data-t="christmas">❄ CHRISTMAS</button>
       <label class="lightsopt"><input type="checkbox" id="lightsT" checked> STRING LIGHTS</label>
       <label class="lightsopt always"><input type="checkbox" id="soundT" checked> SOUND</label>
@@ -732,6 +752,7 @@
   <header>
     <h1><a href="./" id="homeLogo" title="Home">PYLON DAILY</a></h1>
     <div class="tag">7 PLAYS · 100 YARDS · CLOSER IS BETTER</div>
+    <div class="ny27">HAPPY NEW YEAR <b>2027</b></div>
   </header>
 
 <details class="setbox" id="setBox">
@@ -1549,7 +1570,7 @@ const TUT=[
        <div><span class="key">🔥</span><span><b>Streak:</b> how many days in a row you've finished the Daily. Miss a day and it starts again.</span></div>
        <div><span class="key">?</span><span><b>How to play:</b> opens this guide again any time.</span></div>
        <div><span class="key"><i class="sw" style="background:#1f6b33"></i></span><span><b>Field color:</b> green, blue or red turf.</span></div>
-       <div><span class="key">☾</span><span><b>Theme:</b> ${XMAS_ON?"dark, light or Christmas":"dark or light"}. The same menu turns <b>sound</b> on or off${XMAS_ON?",":" and"} switches on <b>bold text</b> or a <b>dyslexia font</b> for easier reading${XMAS_ON?", and controls string lights in Christmas":""}.</span></div>
+       <div><span class="key">☾</span><span><b>Theme:</b> ${XMAS_ON?"dark, light, fireworks or Christmas":"dark, light or fireworks"}. The same menu turns <b>sound</b> on or off${XMAS_ON?",":" and"} switches on <b>bold text</b> or a <b>dyslexia font</b> for easier reading${XMAS_ON?", and controls string lights in Christmas":""}.</span></div>
      </div>`},
   {t:"ONE DAILY DRIVE",b:`<p>Every day at 5 a.m. Eastern there's one <b>Daily Drive</b>: the same seven plays for everyone, Full PPR scoring, 25 seconds a play, one try.
       Saturdays are one position only and Sundays are 🐣 Rookie Sunday.</p>
@@ -2458,7 +2479,7 @@ function drawPool(){
 }
 
 /* ---------- theme switch ---------- */
-const THEMES={dark:"☾ DARK",light:"☀ LIGHT",christmas:"❄ CHRISTMAS"};
+const THEMES={dark:"☾ DARK",light:"☀ LIGHT",fireworks:"✦ FIREWORKS",christmas:"❄ CHRISTMAS"};
 const themeLabel=t=>{const [i,...w]=THEMES[t].split(" ");return `${i} <span class="lbl">${w.join(" ")}</span>`;};
 const theme=()=>document.documentElement.dataset.theme||"dark";
 const isLight=()=>theme()==="light";
@@ -2471,6 +2492,7 @@ function setTheme(t,picked){
   if(picked){try{localStorage.setItem("hm-theme-pick",t);}catch(e){}}
   barColor(t);
   snow(t==="christmas");
+  fireworks(t==="fireworks");
 }
 
 /* snowfall over the whole page in the Christmas theme */
@@ -2521,6 +2543,92 @@ document.addEventListener("visibilitychange",()=>{
   if(!snowOn) return;
   cancelAnimationFrame(snowRaf);snowLast=0;
   if(!document.hidden) snowRaf=requestAnimationFrame(snowTick);
+});
+
+/* fireworks in the New Year's theme: rockets climb and burst, and every few bursts one spells out 2027 */
+const fwC=$("fw"), fctx=fwC.getContext("2d");
+const FW_COLS=["#ffd166","#ff5d8f","#7cc4ff","#8affc1","#c79bff","#ffffff"];
+const FW_DIGITS={2:["01110","10001","00001","00110","01000","10000","11111"],
+  0:["01110","10001","10011","10101","11001","10001","01110"],
+  7:["11111","00001","00010","00100","01000","01000","01000"]};
+let fwRockets=[], fwSparks=[], fwRaf=null, fwOn=false, fwLast=0, fwWait=0, fwCount=0;
+function fwSize(){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  fwC.width=Math.round(innerWidth*dpr);fwC.height=Math.round(innerHeight*dpr);
+  fwC.style.width=innerWidth+"px";fwC.style.height=innerHeight+"px";
+  fctx.setTransform(dpr,0,0,dpr,0,0);
+}
+function fwLaunch(){
+  const w=innerWidth,h=innerHeight, side=(w-680)/2, wide=side>=200;   // wide screens have empty sky beside the game
+  const year=fwCount%6===1; fwCount++;
+  let x,y;
+  if(wide){x=side*(.3+Math.random()*.4);if(fwCount%2) x=w-x;}
+  else x=w*(.12+Math.random()*.76);
+  y=h*(.1+Math.random()*.45);
+  if(year){x=wide?(x<w/2?side/2:w-side/2):w/2;y=h*(wide?.3:.74);}
+  fwRockets.push({x,y:h+8,ty:y,v:h/62,year,room:wide?side:w,c:FW_COLS[Math.floor(Math.random()*FW_COLS.length)]});
+}
+function fwBurst(r){
+  if(r.year){
+    const cell=Math.min(11,r.room*.78/23), x0=r.x-11*cell, y0=r.ty-3*cell;
+    [2,0,2,7].forEach((d,i)=>FW_DIGITS[d].forEach((row,j)=>[...row].forEach((on,k)=>{
+      if(on==="1") fwSparks.push({x:r.x,y:r.ty,tx:x0+(i*6+k)*cell,ty:y0+j*cell,vy:0,age:0,life:230,r:cell*.34,c:"#ffd166"});
+    })));
+    return;
+  }
+  const n=innerWidth<600?42:64, sp=innerWidth<600?2.5:3.4, two=FW_COLS[Math.floor(Math.random()*FW_COLS.length)];
+  for(let i=0;i<n;i++){
+    const a=i/n*6.283+Math.random()*.1, v=sp*(i%3?1:.55)*(.88+Math.random()*.24);
+    fwSparks.push({x:r.x,y:r.ty,vx:Math.cos(a)*v,vy:Math.sin(a)*v,age:0,life:70+Math.random()*35,r:1.6,c:i%3?r.c:two});
+  }
+}
+function fwTick(t){
+  if(!fwOn) return;
+  const dt=Math.min(3,(t-(fwLast||t))/16.7)||1; fwLast=t;
+  fctx.clearRect(0,0,innerWidth,innerHeight);
+  fctx.lineCap="round";
+  fwWait-=dt;
+  if(fwWait<=0){fwLaunch();fwWait=innerWidth<600?75+Math.random()*50:50+Math.random()*45;}
+  fwRockets=fwRockets.filter(r=>{
+    r.y-=r.v*dt;
+    if(r.y<=r.ty){fwBurst(r);return false;}
+    fctx.globalAlpha=.8;fctx.strokeStyle="#ffe9b0";fctx.lineWidth=2;
+    fctx.beginPath();fctx.moveTo(r.x,r.y);fctx.lineTo(r.x,r.y+14);fctx.stroke();
+    return true;
+  });
+  fwSparks=fwSparks.filter(p=>{
+    p.age+=dt; if(p.age>=p.life) return false;
+    const left=1-p.age/p.life;
+    if(p.tx!==undefined){                    // a dot of the 2027: flies to its place, holds, then drifts down
+      if(p.age<150){const k=1-Math.pow(.9,dt);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;}
+      else{p.vy+=.02*dt;p.y+=p.vy*dt;}
+      fctx.globalAlpha=Math.min(1,left*2.9);fctx.fillStyle=p.c;
+      fctx.beginPath();fctx.arc(p.x,p.y,p.r,0,6.283);fctx.fill();
+      return true;
+    }
+    const drag=Math.pow(.972,dt);
+    p.vx*=drag;p.vy=p.vy*drag+.032*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    fctx.globalAlpha=Math.min(1,left*1.5);fctx.strokeStyle=p.c;fctx.lineWidth=p.r;
+    fctx.beginPath();fctx.moveTo(p.x,p.y);fctx.lineTo(p.x-p.vx*4,p.y-p.vy*4);fctx.stroke();
+    return true;
+  });
+  fctx.globalAlpha=1;
+  fwRaf=requestAnimationFrame(fwTick);
+}
+function fireworks(on){
+  const still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  fwOn=!!on&&!still;
+  cancelAnimationFrame(fwRaf);fwLast=0;fwWait=0;fwCount=0;fwRockets=[];fwSparks=[];
+  fwC.style.display=fwOn?"block":"none";
+  if(!fwOn) return;
+  fwSize();
+  fwRaf=requestAnimationFrame(fwTick);
+}
+addEventListener("resize",()=>{if(fwOn) fwSize();});
+document.addEventListener("visibilitychange",()=>{
+  if(!fwOn) return;
+  cancelAnimationFrame(fwRaf);fwLast=0;
+  if(!document.hidden) fwRaf=requestAnimationFrame(fwTick);
 });
 
 // the two top-right menus: opening one closes the other
@@ -2653,7 +2761,7 @@ let bits=[], raf=null;
 function confetti(){
   cvs.style.display="block";
   cvs.width=innerWidth; cvs.height=innerHeight;
-  const cols=theme()==="christmas"?["#d42426","#1f8a4c","#f2c14e","#ffffff","#b3001b","#2fbf71"]:["#f5c542","#e8523f","#3fa7d6","#8bc34a","#f0f4f8","#d94fd9"];
+  const cols=theme()==="christmas"?["#d42426","#1f8a4c","#f2c14e","#ffffff","#b3001b","#2fbf71"]:theme()==="fireworks"?FW_COLS:["#f5c542","#e8523f","#3fa7d6","#8bc34a","#f0f4f8","#d94fd9"];
   bits=[];
   for(let i=0;i<190;i++){
     // two bursts from the corners, like a stadium cannon

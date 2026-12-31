@@ -10,14 +10,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
-  // Same theme as the game (index.html): the theme picked from the game's menu (hm-theme-pick), or dark if none was
-  // picked. Keep this in step with the head script there, XMAS_ON included (false = Christmas mode hidden).
-  var XMAS_ON=false;
+  // Same theme as the game (index.html): the theme picked from the game's menu (hm-theme-pick), or the default if none was
+  // picked: fireworks until NY_END (January 2, 2027, 5 a.m. Eastern), dark after that. Keep this in step with the head script there, XMAS_ON included (false = Christmas mode hidden).
+  var XMAS_ON=false, NY_END=Date.UTC(2027,0,2,10);
   function pdTheme(){
     var t=null; try{ t=localStorage.getItem("hm-theme-pick"); }catch(e){}
-    if(!t||(t==="christmas"&&!XMAS_ON)) t="dark";
-    if(t==="light"||t==="christmas") document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
-    var m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=t==="light"?"#eef2f6":"#060f1c";
+    if(!t||(t==="christmas"&&!XMAS_ON)) t=Date.now()<NY_END?"fireworks":"dark";
+    if(t==="light"||t==="christmas"||t==="fireworks") document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
+    var m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=t==="light"?"#eef2f6":t==="fireworks"?"#0a0820":"#060f1c";
     // the dyslexia font from the game's theme menu
     var d=null; try{ d=localStorage.getItem("hm-dyslexic"); }catch(e){}
     if(d==="on") document.documentElement.dataset.dyslexic="on"; else delete document.documentElement.dataset.dyslexic;
@@ -40,6 +40,7 @@
   /* light matches the game's light mode: dark text, a darker gold for words and a bright gold for the NEW tag */
   :root[data-theme="light"]{--bg:#eef2f6;--surface:#fff;--line:#c5d0dc;--paper:#1b2735;--chalk:#0a1726;--dim:#4a5a6c;--gold:#8a5800;--gold-fill:#e0a100}
   :root[data-theme="christmas"]{--bg:#0a2618;--surface:#10341f;--line:#2c6444;--paper:#f1eadb;--chalk:#fff8e8;--dim:#a5bfab;--gold:#f2c14e}
+  :root[data-theme="fireworks"]{--bg:#0a0820;--surface:#14112f;--line:#3a3468;--paper:#ebe8f7;--chalk:#fbf9ff;--dim:#a59fc4;--gold:#ffd166;--red:#c9308a}
   body{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--bg);color:var(--paper);
     padding:28px max(16px,env(safe-area-inset-left)) 56px;line-height:1.75;font-size:14px}
   .wrap{max-width:680px;margin:0 auto}
